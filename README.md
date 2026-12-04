@@ -11,7 +11,7 @@ encode a picture
 I'm only holding them back because of Synaptics' legal threats and because I
 can't fight them on an even footing. It isn't because I think they're right
 
-More at <https://vino.fireburn.co.uk>
+See [what's missing](docs/whats-missing.md), and more at <https://vino.fireburn.co.uk>
 
 ## What's here
 
