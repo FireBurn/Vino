@@ -1,0 +1,141 @@
+From 73b7bd54d2a7a98b37b5698c9b871818a85b99c8 Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Thu, 29 Oct 2026 10:14:14 +0000
+Subject: [PATCH 15/16] rust: drm: kms: build the state types through fallible
+ constructors
+
+DriverCrtcState, DriverPlaneState and DriverConnectorState now create and
+duplicate their driver-private part through new() and duplicate(), both of
+which can fail, rather than through Default and Clone. Drop the Clone and
+Default bounds that nothing needs any more, document the two methods, and
+adapt to the tree's helper conventions: container_of is imported, the
+private trait re-exports that are no longer used are gone, and
+Opaque::cast_from() needs no unsafe block.
+
+Assisted-by: Claude:claude-opus-5 [Claude-Code]
+Signed-off-by: Mike Lothian <mike@fireburn.co.uk>
+---
+ rust/kernel/drm/kms/connector.rs |  8 +++++++-
+ rust/kernel/drm/kms/crtc.rs      | 14 ++++++++++----
+ rust/kernel/drm/kms/plane.rs     | 10 ++++++++--
+ 3 files changed, 25 insertions(+), 7 deletions(-)
+
+diff --git a/rust/kernel/drm/kms/connector.rs b/rust/kernel/drm/kms/connector.rs
+index 6f8104d9092b..1fe80378f11d 100644
+--- a/rust/kernel/drm/kms/connector.rs
++++ b/rust/kernel/drm/kms/connector.rs
+@@ -9,6 +9,7 @@
+     ModeObjectVtable, Sealed,
+ };
+ use crate::{
++    container_of,
+     alloc::KBox,
+     bindings,
+     drm::{device::Device, kms::UnregisteredKmsDevice},
+@@ -827,7 +828,6 @@ pub trait AsRawConnectorState {
+     }
+ }
+ 
+-pub(super) use private::AsRawConnectorState as AsRawConnectorStatePrivate;
+ 
+ /// A trait implemented for any type which can be constructed directly from a
+ /// [`struct drm_connector_state`] pointer.
+@@ -1010,8 +1010,14 @@ pub trait DriverConnectorState: Sized {
+     /// The parent [`DriverConnector`].
+     type Connector: DriverConnector;
+ 
++    /// Creates the driver-private part of the initial state of ``connector``.
++    ///
++    /// This is called when KMS sets up the object's first atomic state, so it may fail.
+     fn new(connector: &Connector<Self::Connector>) -> impl Init<Self, Error>;
+ 
++    /// Creates the driver-private part of a state duplicated from `old_state`.
++    ///
++    /// Anything the driver wants to carry from one state to the next has to be copied here.
+     fn duplicate(old_state: &ConnectorState<Self>) -> impl Init<Self, Error>;
+ }
+ 
+diff --git a/rust/kernel/drm/kms/crtc.rs b/rust/kernel/drm/kms/crtc.rs
+index fd4f4b98e44c..3d6d166f35b1 100644
+--- a/rust/kernel/drm/kms/crtc.rs
++++ b/rust/kernel/drm/kms/crtc.rs
+@@ -9,6 +9,7 @@
+     Sealed, StaticModeObject, UnregisteredKmsDevice,
+ };
+ use crate::{
++    container_of,
+     alloc::KBox,
+     bindings,
+     drm::device::Device,
+@@ -728,14 +729,20 @@ impl<T: DriverCrtcState> Sealed for CrtcState<T> {}
+ ///
+ /// [`struct drm_crtc`]: srctree/include/drm_crtc.h
+ /// [`struct drm_crtc_state`]: srctree/include/drm_crtc.h
+-pub trait DriverCrtcState: Clone + Default + Unpin {
++pub trait DriverCrtcState: Sized + Unpin {
+     /// The parent CRTC driver for this CRTC state
+     type Crtc: DriverCrtc<State = Self>
+     where
+         Self: Sized;
+ 
+-    fn new(connector: &Crtc<Self::Crtc>) -> impl Init<Self, Error>;
++    /// Creates the driver-private part of the initial state of ``crtc``.
++    ///
++    /// This is called when KMS sets up the object's first atomic state, so it may fail.
++    fn new(crtc: &Crtc<Self::Crtc>) -> impl Init<Self, Error>;
+ 
++    /// Creates the driver-private part of a state duplicated from `old_state`.
++    ///
++    /// Anything the driver wants to carry from one state to the next has to be copied here.
+     fn duplicate(old_state: &CrtcState<Self>) -> impl Init<Self, Error>;
+ }
+ 
+@@ -1181,8 +1188,7 @@ impl<'a, T: DriverCrtc> CrtcAtomicCommit<'a, T> {
+         return null_mut();
+     }
+ 
+-    // SAFETY: `drm_crtc_state` is always stored within a `Opaque` container.
+-    let state = unsafe { Opaque::cast_from(state) };
++    let state = Opaque::cast_from(state);
+ 
+     // SAFETY:
+     // - We just verified that `state` is non-null and safe to access
+diff --git a/rust/kernel/drm/kms/plane.rs b/rust/kernel/drm/kms/plane.rs
+index 1088b01b7910..177568d0d87a 100644
+--- a/rust/kernel/drm/kms/plane.rs
++++ b/rust/kernel/drm/kms/plane.rs
+@@ -9,6 +9,7 @@
+     StaticModeObject, UnregisteredKmsDevice,
+ };
+ use crate::{
++    container_of,
+     alloc::KBox,
+     bindings,
+     drm::{device::Device, fourcc::*},
+@@ -699,7 +700,6 @@ pub trait AsRawPlaneState {
+     }
+ }
+ 
+-pub(crate) use private::AsRawPlaneState as AsRawPlaneStatePrivate;
+ 
+ /// A trait implemented for any type which can be constructed directly from a
+ /// [`struct drm_plane_state`] pointer.
+@@ -1036,8 +1036,14 @@ pub trait DriverPlaneState: Sized {
+     /// The type for this driver's drm_plane implementation
+     type Plane: DriverPlane;
+ 
+-    fn new(connector: &Plane<Self::Plane>) -> impl Init<Self, Error>;
++    /// Creates the driver-private part of the initial state of ``plane``.
++    ///
++    /// This is called when KMS sets up the object's first atomic state, so it may fail.
++    fn new(plane: &Plane<Self::Plane>) -> impl Init<Self, Error>;
+ 
++    /// Creates the driver-private part of a state duplicated from `old_state`.
++    ///
++    /// Anything the driver wants to carry from one state to the next has to be copied here.
+     fn duplicate(old_state: &PlaneState<Self>) -> impl Init<Self, Error>;
+ }
+ 
+-- 
+2.56.1
+

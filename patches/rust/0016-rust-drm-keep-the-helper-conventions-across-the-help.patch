@@ -1,0 +1,72 @@
+From c56d35ae29ab6d6f4a87da7a31cdd3cbf35e462a Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Wed, 21 Oct 2026 00:15:18 +0100
+Subject: [PATCH] rust: drm: keep the helper conventions across the helpers
+ split
+
+The DRM helpers gained an __rust_helper annotation and a CONFIG_DRM guard
+after the split of rust/helpers/drm.c was written. Carry both over: guard
+the whole drm/ directory from drm/drm.c rather than from inside gem.c, and
+annotate the VMA helper that the split moved into vma_manager.c. gem.c no
+longer uses drm_vma_manager.h, so drop the include.
+
+Assisted-by: Claude:claude-opus-5-5
+Signed-off-by: Mike Lothian <mike@fireburn.co.uk>
+---
+ rust/helpers/drm/drm.c         | 2 ++
+ rust/helpers/drm/gem.c         | 4 ----
+ rust/helpers/drm/vma_manager.c | 3 ++-
+ 3 files changed, 4 insertions(+), 5 deletions(-)
+
+diff --git a/rust/helpers/drm/drm.c b/rust/helpers/drm/drm.c
+index c635d98793f7..45890e9c3290 100644
+--- a/rust/helpers/drm/drm.c
++++ b/rust/helpers/drm/drm.c
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: GPL-2.0
+ 
++#ifdef CONFIG_DRM
+ #ifdef CONFIG_DRM_KMS_HELPER
+ #include "atomic.c"
+ #include "vblank.c"
+@@ -7,3 +8,4 @@
+ 
+ #include "gem.c"
+ #include "vma_manager.c"
++#endif
+diff --git a/rust/helpers/drm/gem.c b/rust/helpers/drm/gem.c
+index 6e0e51bfd9cf..78ce4bda5b4f 100644
+--- a/rust/helpers/drm/gem.c
++++ b/rust/helpers/drm/gem.c
+@@ -2,9 +2,6 @@
+ 
+ #include <drm/drm_gem.h>
+ #include <drm/drm_gem_shmem_helper.h>
+-#include <drm/drm_vma_manager.h>
+-
+-#ifdef CONFIG_DRM
+ 
+ __rust_helper void rust_helper_drm_gem_object_get(struct drm_gem_object *obj)
+ {
+@@ -69,4 +66,3 @@ rust_helper_drm_gem_shmem_object_mmap(struct drm_gem_object *obj, struct vm_area
+ }
+ 
+ #endif /* CONFIG_DRM_GEM_SHMEM_HELPER */
+-#endif /* CONFIG_DRM */
+diff --git a/rust/helpers/drm/vma_manager.c b/rust/helpers/drm/vma_manager.c
+index f577bfcc0b58..2bea0aa69f5c 100644
+--- a/rust/helpers/drm/vma_manager.c
++++ b/rust/helpers/drm/vma_manager.c
+@@ -2,7 +2,8 @@
+ 
+ #include <drm/drm_vma_manager.h>
+ 
+-__u64 rust_helper_drm_vma_node_offset_addr(struct drm_vma_offset_node *node)
++__rust_helper __u64
++rust_helper_drm_vma_node_offset_addr(struct drm_vma_offset_node *node)
+ {
+ 	return drm_vma_node_offset_addr(node);
+ }
+-- 
+2.56.1
+

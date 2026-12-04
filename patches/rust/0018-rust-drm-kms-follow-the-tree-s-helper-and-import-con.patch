@@ -1,0 +1,54 @@
+From e3592f156d0c78f1c85399c0daf504b0445b541c Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Wed, 21 Oct 2026 00:18:00 +0100
+Subject: [PATCH] rust: drm: kms: follow the tree's helper and import
+ conventions for vblank
+
+Mark the vblank CRTC helper __rust_helper like the rest of the DRM helpers,
+and import SpinLockIrq by name in drm::device rather than through a glob
+over kernel::sync, matching the vertical import style used throughout the
+DRM bindings.
+
+Assisted-by: Claude:claude-opus-5-5
+Signed-off-by: Mike Lothian <mike@fireburn.co.uk>
+---
+ rust/helpers/drm/vblank.c | 3 ++-
+ rust/kernel/drm/device.rs | 8 +++++++-
+ 2 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/rust/helpers/drm/vblank.c b/rust/helpers/drm/vblank.c
+index 165db7ac5b4d..3630dcda288d 100644
+--- a/rust/helpers/drm/vblank.c
++++ b/rust/helpers/drm/vblank.c
+@@ -2,7 +2,8 @@
+ 
+ #include <drm/drm_vblank.h>
+ 
+-struct drm_vblank_crtc *rust_helper_drm_crtc_vblank_crtc(struct drm_crtc *crtc)
++__rust_helper struct drm_vblank_crtc *
++rust_helper_drm_crtc_vblank_crtc(struct drm_crtc *crtc)
+ {
+ 	return drm_crtc_vblank_crtc(crtc);
+ }
+diff --git a/rust/kernel/drm/device.rs b/rust/kernel/drm/device.rs
+index 9fd204bd91f9..1bf48fb06b70 100644
+--- a/rust/kernel/drm/device.rs
++++ b/rust/kernel/drm/device.rs
+@@ -16,7 +16,13 @@
+     },
+     error::from_err_ptr,
+     prelude::*,
+-    sync::{*, aref::{ARef, AlwaysRefCounted}},
++    sync::{
++        aref::{
++            ARef,
++            AlwaysRefCounted, //
++        },
++        SpinLockIrq,
++    },
+     types::{
+         NotThreadSafe,
+         Opaque, //
+-- 
+2.56.1
+

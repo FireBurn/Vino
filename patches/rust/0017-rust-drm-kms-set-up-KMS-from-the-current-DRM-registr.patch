@@ -1,0 +1,157 @@
+From 9dda7021caff31ca260df82d86f1d04675c4e3f1 Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Wed, 21 Oct 2026 00:17:00 +0100
+Subject: [PATCH] rust: drm: kms: set up KMS from the current DRM registration
+ path
+
+The KMS registration traits were written against an older DRM device
+lifecycle, where Registration::new() took a flags argument and returned the
+registration directly. Wire them into the current one:
+
+- advertise DRIVER_MODESET and DRIVER_ATOMIC from compute_features() when
+  the driver has a KMS implementation;
+- run setup_kms() inside the registration initializer, before
+  drm_dev_register(), and start the fbdev client once registration
+  succeeds;
+- call drm_atomic_helper_shutdown() after drm_dev_unplug() when the
+  registration is dropped;
+- select the fbdev probe hooks with cfg(CONFIG_DRM_FBDEV_EMULATION), since
+  the Kconfig symbol is boolean;
+- pass the bound parent device to KmsDriver::mode_config_info().
+
+Assisted-by: Claude:claude-opus-5-5
+Signed-off-by: Mike Lothian <mike@fireburn.co.uk>
+---
+ rust/kernel/drm/device.rs    |  4 ++++
+ rust/kernel/drm/driver.rs    | 31 ++++++++++++++++++++++++++++++-
+ rust/kernel/drm/gem/mod.rs   |  4 ++--
+ rust/kernel/drm/gem/shmem.rs |  4 ++--
+ rust/kernel/drm/kms.rs       |  2 +-
+ 5 files changed, 39 insertions(+), 6 deletions(-)
+
+diff --git a/rust/kernel/drm/device.rs b/rust/kernel/drm/device.rs
+index 2d59bcfd1181..9fd204bd91f9 100644
+--- a/rust/kernel/drm/device.rs
++++ b/rust/kernel/drm/device.rs
+@@ -157,6 +157,10 @@ const fn compute_features() -> u32 {
+             features |= drm::driver::FEAT_RENDER;
+         }
+ 
++        if Device::<T>::has_kms() {
++            features |= drm::driver::FEAT_MODESET | drm::driver::FEAT_ATOMIC;
++        }
++
+         features
+     }
+ 
+diff --git a/rust/kernel/drm/driver.rs b/rust/kernel/drm/driver.rs
+index ef0bab288ac8..e14698a28ebc 100644
+--- a/rust/kernel/drm/driver.rs
++++ b/rust/kernel/drm/driver.rs
+@@ -7,7 +7,7 @@
+ use crate::{
+     bindings,
+     device,
+-    drm,
++    drm::{self, kms::private::KmsImpl as KmsImplPrivate},
+     error::to_result,
+     prelude::*,
+     sync::aref::ARef, //
+@@ -206,6 +206,14 @@ pub unsafe fn new<E>(
+             _pin: PhantomPinned,
+ 
+             _: {
++                let mode_config_info = if drm::Device::<T>::has_kms() {
++                    // SAFETY: `drm` is still an unregistered device and KMS setup only happens
++                    // here.
++                    Some(unsafe { T::Kms::setup_kms(&drm)? })
++                } else {
++                    None
++                };
++
+                 // Store the registration data pointer in the device before registration, so
+                 // that it is visible once ioctls can be called.
+                 let ptr: NonNull<T::RegistrationData<'static>> =
+@@ -221,6 +229,20 @@ pub unsafe fn new<E>(
+                     // concurrent access to `registration_data` is possible at this point.
+                     unsafe { *drm.registration_data.get() = NonNull::dangling() };
+                 })?;
++
++                #[cfg(CONFIG_DRM_CLIENT)]
++                if let Some(ref info) = mode_config_info {
++                    if let Some(fourcc) = info.preferred_fourcc {
++                        // SAFETY: The DRM device was successfully registered above.
++                        unsafe { bindings::drm_client_setup_with_fourcc(drm.as_raw(), fourcc) }
++                    } else {
++                        // SAFETY: The DRM device was successfully registered above.
++                        unsafe { bindings::drm_client_setup(drm.as_raw(), core::ptr::null()) }
++                    }
++                }
++
++                #[cfg(not(CONFIG_DRM_CLIENT))]
++                let _ = mode_config_info;
+             },
+         })
+     }
+@@ -250,6 +272,13 @@ fn drop(self: Pin<&mut Self>) {
+         // SAFETY: Safe by the invariant of `ARef<drm::Device<T>>`. The existence of this
+         // `Registration` also guarantees that this `drm::Device` is actually registered.
+         unsafe { bindings::drm_dev_unplug(self.drm.as_raw()) };
++
++        if drm::Device::<T>::has_kms() {
++            // SAFETY: KMS was initialized before registration and the device has just been
++            // unplugged, matching the teardown order used by removable DRM drivers.
++            unsafe { bindings::drm_atomic_helper_shutdown(self.drm.as_raw()) }
++        }
++
+         // After drm_dev_unplug(), the SRCU barrier guarantees that all RegistrationGuard critical
+         // sections have completed, so no one holds a reference to reg_data anymore.
+         // reg_data is dropped here automatically.
+diff --git a/rust/kernel/drm/gem/mod.rs b/rust/kernel/drm/gem/mod.rs
+index 9ccc09654a53..610f721759de 100644
+--- a/rust/kernel/drm/gem/mod.rs
++++ b/rust/kernel/drm/gem/mod.rs
+@@ -370,9 +370,9 @@ impl<T: DriverObject, Ctx: DeviceContext> AllocImpl for Object<T, Ctx> {
+         gem_prime_import_sg_table: None,
+         dumb_create: None,
+         dumb_map_offset: None,
+-        #[cfg(CONFIG_DRM_FBDEV_EMULATION = "y")]
++        #[cfg(CONFIG_DRM_FBDEV_EMULATION)]
+         fbdev_probe: Some(bindings::drm_fbdev_dma_driver_fbdev_probe),
+-        #[cfg(CONFIG_DRM_FBDEV_EMULATION = "n")]
++        #[cfg(not(CONFIG_DRM_FBDEV_EMULATION))]
+         fbdev_probe: None,
+     };
+ }
+diff --git a/rust/kernel/drm/gem/shmem.rs b/rust/kernel/drm/gem/shmem.rs
+index 28facbe313eb..f1ca9f35b977 100644
+--- a/rust/kernel/drm/gem/shmem.rs
++++ b/rust/kernel/drm/gem/shmem.rs
+@@ -393,9 +393,9 @@ impl<T: DriverObject> driver::AllocImpl for Object<T> {
+         gem_prime_import_sg_table: Some(bindings::drm_gem_shmem_prime_import_sg_table),
+         dumb_create: Some(bindings::drm_gem_shmem_dumb_create),
+         dumb_map_offset: None,
+-        #[cfg(CONFIG_DRM_FBDEV_EMULATION = "y")]
++        #[cfg(CONFIG_DRM_FBDEV_EMULATION)]
+         fbdev_probe: Some(bindings::drm_fbdev_shmem_driver_fbdev_probe),
+-        #[cfg(CONFIG_DRM_FBDEV_EMULATION = "n")]
++        #[cfg(not(CONFIG_DRM_FBDEV_EMULATION))]
+         fbdev_probe: None,
+     };
+ }
+diff --git a/rust/kernel/drm/kms.rs b/rust/kernel/drm/kms.rs
+index 3c2ba255631f..820b0df265ff 100644
+--- a/rust/kernel/drm/kms.rs
++++ b/rust/kernel/drm/kms.rs
+@@ -302,7 +302,7 @@ impl<T: KmsDriver> private::KmsImpl for T {
+     });
+ 
+     unsafe fn setup_kms(drm: &Device<Self::Driver>) -> Result<ModeConfigInfo> {
+-        let mode_config_info = T::mode_config_info(drm.as_ref(), drm)?;
++        let mode_config_info = T::mode_config_info(drm.as_ref().as_ref(), drm)?;
+ 
+         // SAFETY: `MODE_CONFIG_OPS` is always Some() in this implementation
+         let ops = unsafe { T::MODE_CONFIG_OPS.as_ref().unwrap_unchecked() };
+-- 
+2.56.1
+

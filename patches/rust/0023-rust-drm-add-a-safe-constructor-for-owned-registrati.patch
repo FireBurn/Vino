@@ -1,0 +1,89 @@
+From 98b7b76244af0bace817ef82cf40002492046552 Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Mon, 27 Jul 2026 17:13:59 +0100
+Subject: [PATCH] rust: drm: add a safe constructor for owned registration data
+
+A DRM registration whose associated data is 'static cannot outlive any
+references held by that data. Add a safe constructor for this common
+case so drivers do not have to promise manually that their registration
+will never be forgotten.
+
+Keep the existing unsafe constructor for registration data which
+genuinely borrows from the bus binding.
+
+Assisted-by: Claude:claude-opus-5
+Signed-off-by: Mike Lothian <mike@fireburn.co.uk>
+---
+ rust/kernel/drm/driver.rs | 33 ++++++++++++++++++++++++++++++---
+ 1 file changed, 30 insertions(+), 3 deletions(-)
+
+diff --git a/rust/kernel/drm/driver.rs b/rust/kernel/drm/driver.rs
+index e14698a28ebc..e28db4920995 100644
+--- a/rust/kernel/drm/driver.rs
++++ b/rust/kernel/drm/driver.rs
+@@ -178,7 +178,8 @@ pub struct Registration<'a, T: Driver> {
+ }
+ 
+ impl<'a, T: Driver> Registration<'a, T> {
+-    /// Register a new [`UnregisteredDevice`](drm::UnregisteredDevice) with userspace.
++    /// Registers a new [`UnregisteredDevice`](drm::UnregisteredDevice) with borrowed
++    /// registration data.
+     ///
+     /// # Safety
+     ///
+@@ -186,17 +187,21 @@ impl<'a, T: Driver> Registration<'a, T> {
+     /// [`Drop`] implementation from running, since the registration data may contain borrowed
+     /// references that become invalid after `'a` ends.
+     pub unsafe fn new<E>(
+-        dev: &'a device::Device<device::Bound>,
++        dev: &device::Device<device::Bound>,
+         drm: drm::UnregisteredDevice<T>,
+         data: impl PinInit<T::RegistrationData<'a>, E>,
+     ) -> impl PinInit<Self, Error>
+     where
+         Error: From<E>,
+     {
++        // Compare by address so the initializer does not borrow `dev`; it is only checked for
++        // identity, and a `'static` registration may be created from a shorter-lived binding.
++        let dev = dev.as_raw();
++
+         try_pin_init!(Self {
+             _: {
+                 let parent = drm.as_ref();
+-                if parent.as_ref().as_raw() != dev.as_raw() {
++                if parent.as_ref().as_raw() != dev {
+                     return Err(EINVAL);
+                 }
+             },
+@@ -253,6 +258,28 @@ pub fn device(&self) -> &drm::Device<T> {
+     }
+ }
+ 
++impl<T: Driver> Registration<'static, T> {
++    /// Registers a new [`UnregisteredDevice`](drm::UnregisteredDevice) with owned registration
++    /// data.
++    ///
++    /// Unlike [`Registration::new`], this constructor is safe because its registration
++    /// data cannot contain non-static references. Forgetting the returned registration can leak
++    /// the DRM device and its parent reference, but cannot leave a live registration referring to
++    /// expired data.
++    pub fn new_static<E>(
++        dev: &device::Device<device::Bound>,
++        drm: drm::UnregisteredDevice<T>,
++        reg_data: impl PinInit<T::RegistrationData<'static>, E>,
++    ) -> impl PinInit<Self, Error>
++    where
++        Error: From<E>,
++    {
++        // SAFETY: `RegistrationData<'static>` cannot borrow data that expires while a forgotten
++        // registration remains accessible.
++        unsafe { Self::new(dev, drm, reg_data) }
++    }
++}
++
+ // SAFETY: `Registration` doesn't offer any methods or access to fields when shared between
+ // threads, hence it's safe to share it.
+ unsafe impl<T: Driver> Sync for Registration<'_, T> {}
+-- 
+2.56.1
+

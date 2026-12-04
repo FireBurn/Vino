@@ -1,0 +1,251 @@
+From 93210c741c66fbb71a9907e99e1eb604a996ab97 Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Thu, 29 Oct 2026 10:16:32 +0000
+Subject: [PATCH 16/16] rust: drm: kms: install the atomic_create_state hooks
+
+The CRTC, plane and connector bindings implement atomic_create_state but
+still point the vtable at the reset hooks, which cannot report an
+allocation failure. Install the new hook, drop reset, and delete what is
+left of the old plane reset callback.
+
+Connector::attach_max_bpc_property() needs a connector state before the
+mode-config-wide reset has run, and now creates it through the same
+callback, propagating the error to its caller.
+
+Remove the second copy of the CRTC atomic check, begin, flush, enable and
+disable callbacks that the rebase of the KMS series onto this tree left
+behind.
+
+Assisted-by: Claude:claude-opus-5 [Claude-Code]
+Signed-off-by: Mike Lothian <mike@fireburn.co.uk>
+---
+ rust/kernel/drm/kms/connector.rs |  13 ++--
+ rust/kernel/drm/kms/crtc.rs      | 121 +------------------------------
+ rust/kernel/drm/kms/plane.rs     |  10 +--
+ 3 files changed, 10 insertions(+), 134 deletions(-)
+
+diff --git a/rust/kernel/drm/kms/connector.rs b/rust/kernel/drm/kms/connector.rs
+index 1fe80378f11d..8310e8f81621 100644
+--- a/rust/kernel/drm/kms/connector.rs
++++ b/rust/kernel/drm/kms/connector.rs
+@@ -13,7 +13,7 @@
+     alloc::KBox,
+     bindings,
+     drm::{device::Device, kms::UnregisteredKmsDevice},
+-    error::to_result,
++    error::{from_err_ptr, to_result},
+     prelude::*,
+     types::{NotThreadSafe, Opaque},
+ };
+@@ -133,14 +133,14 @@ pub trait DriverConnector: Send + Sync + Sized {
+     /// The generated C vtable for this [`DriverConnector`] implementation
+     const OPS: &'static DriverConnectorOps = &DriverConnectorOps {
+         funcs: bindings::drm_connector_funcs {
+-            atomic_create_state: None,
++            atomic_create_state: Some(atomic_create_state_callback::<Self::State>),
+             dpms: None,
+             atomic_get_property: None,
+             atomic_set_property: None,
+             early_unregister: None,
+             late_register: None,
+             set_property: None,
+-            reset: Some(connector_reset_callback::<Self::State>),
++            reset: None,
+             atomic_print_state: None,
+             atomic_destroy_state: Some(atomic_destroy_state_callback::<Self::State>),
+             destroy: Some(connector_destroy_callback::<Self>),
+@@ -533,12 +533,15 @@ pub fn attach_max_bpc_property(&self, min_bpc: u32, max_bpc: u32) -> Result {
+ 
+         // `drm_connector_attach_max_bpc_property()` writes the initial bpc values into the
+         // connector state. `KmsDriver::create_objects()` runs before the mode-config-wide reset,
+-        // so initialize our state through the driver's Rust reset callback when necessary.
++        // so create our state here when necessary.
+         let state = unsafe { (*self.as_raw()).state };
+         if state.is_null() {
+             // SAFETY: `self` is a newly initialized `Connector<T>` and this unregistered typestate
+             // prevents concurrent access. The callback creates the matching `ConnectorState<T>`.
+-            unsafe { connector_reset_callback::<T::State>(self.as_raw()) };
++            let state =
++                from_err_ptr(unsafe { atomic_create_state_callback::<T::State>(self.as_raw()) })?;
++            // SAFETY: As above; the connector has no state, so installing one leaks nothing.
++            unsafe { (*self.as_raw()).state = state };
+         }
+ 
+         // SAFETY: `self` is initialized and now owns a connector state. The validated bounds fit
+diff --git a/rust/kernel/drm/kms/crtc.rs b/rust/kernel/drm/kms/crtc.rs
+index 3d6d166f35b1..f33c28376825 100644
+--- a/rust/kernel/drm/kms/crtc.rs
++++ b/rust/kernel/drm/kms/crtc.rs
+@@ -139,7 +139,7 @@ pub trait DriverCrtc: Send + Sync + Sized {
+     /// The generated C vtable for this [`DriverCrtc`] implementation.
+     const OPS: &'static DriverCrtcOps = &DriverCrtcOps {
+         funcs: bindings::drm_crtc_funcs {
+-            atomic_create_state: None,
++            atomic_create_state: Some(atomic_create_state_callback::<Self::State>),
+             atomic_destroy_state: Some(atomic_destroy_state_callback::<Self::State>),
+             atomic_duplicate_state: Some(atomic_duplicate_state_callback::<Self::State>),
+             atomic_get_property: None,
+@@ -159,7 +159,6 @@ pub trait DriverCrtc: Send + Sync + Sized {
+             late_register: None,
+             page_flip: Some(bindings::drm_atomic_helper_page_flip),
+             page_flip_target: None,
+-            reset: Some(crtc_reset_callback::<Self::State>),
+             set_config: Some(bindings::drm_atomic_helper_set_config),
+             set_crc_source: None,
+             set_property: None,
+@@ -1423,121 +1422,3 @@ impl<'a, T: DriverCrtc> CrtcAtomicCommit<'a, T> {
+ 
+     T::atomic_disable(commit);
+ }
+-
+-unsafe extern "C" fn atomic_check_callback<T: DriverCrtc>(
+-    crtc: *mut bindings::drm_crtc,
+-    state: *mut bindings::drm_atomic_commit,
+-) -> i32 {
+-    // SAFETY:
+-    // - We're guaranteed `crtc` is of type `Crtc<T>` via type invariants.
+-    // - We're guaranteed by DRM that `crtc` is pointing to a valid initialized state.
+-    let crtc = unsafe { Crtc::from_raw(crtc) };
+-
+-    // SAFETY: DRM guarantees `state` points to a valid `drm_atomic_commit`
+-    // We use a ManuallyDrop here to avoid AtomicStateComposer dropping an owned reference we never
+-    // acquired.
+-    let state =
+-        unsafe { ManuallyDrop::new(AtomicStateComposer::new(NonNull::new_unchecked(state))) };
+-
+-    // SAFETY:
+-    // - Since we're in the atomic check callback, we're guaranteed by DRM that both the old and
+-    //   new crtc state are present in this atomic state
+-    // - We just created the state composer above, so other composers cannot be taken out on the
+-    //   crtc state yet.
+-    let check = unsafe { CrtcAtomicCheck::new(crtc, &state) };
+-
+-    from_result(|| {
+-        T::atomic_check(check)?;
+-        Ok(0)
+-    })
+-}
+-
+-unsafe extern "C" fn atomic_begin_callback<T: DriverCrtc>(
+-    crtc: *mut bindings::drm_crtc,
+-    state: *mut bindings::drm_atomic_commit,
+-) {
+-    // SAFETY:
+-    // * We're guaranteed `crtc` is of type `Crtc<T>` via type invariants.
+-    // * We're guaranteed by DRM that `crtc` is pointing to a valid initialized state.
+-    let crtc = unsafe { Crtc::from_raw(crtc) };
+-
+-    // SAFETY: DRM guarantees that `state` points to a valid
+-    // `drm_atomic_commit`.
+-    let state = unsafe { AtomicStateMutator::new(NonNull::new_unchecked(state)) };
+-
+-    // SAFETY:
+-    // - Since we're in the atomic_begin callback, we're guaranteed by DRM that both the old and new
+-    //   crtc state are resent in this atomic state.
+-    // - We just created the state mutator above, so other mutators cannot be taken out on the crtc
+-    //   state yet.
+-    let commit = unsafe { CrtcAtomicCommit::new(crtc, &state) };
+-
+-    T::atomic_begin(commit);
+-}
+-
+-unsafe extern "C" fn atomic_flush_callback<T: DriverCrtc>(
+-    crtc: *mut bindings::drm_crtc,
+-    state: *mut bindings::drm_atomic_commit,
+-) {
+-    // SAFETY:
+-    // - We're guaranteed `crtc` is of type `Crtc<T>` via type invariants.
+-    // - We're guaranteed by DRM that `crtc` is pointing to a valid initialized state.
+-    let crtc = unsafe { Crtc::from_raw(crtc) };
+-
+-    // SAFETY: DRM guarantees that `state` points to a valid
+-    // `drm_atomic_commit`.
+-    let state = unsafe { AtomicStateMutator::new(NonNull::new_unchecked(state)) };
+-
+-    // SAFETY:
+-    // - Since we're in the atomic_flush callback, we're guaranteed by DRM that both the old and new
+-    //   crtc state are resent in this atomic state.
+-    // - We just created the state mutator above, so other mutators cannot be taken out on the crtc
+-    //   state yet.
+-    let commit = unsafe { CrtcAtomicCommit::new(crtc, &state) };
+-
+-    T::atomic_flush(commit);
+-}
+-
+-unsafe extern "C" fn atomic_enable_callback<T: DriverCrtc>(
+-    crtc: *mut bindings::drm_crtc,
+-    state: *mut bindings::drm_atomic_commit,
+-) {
+-    // SAFETY:
+-    // - We're guaranteed `crtc` is of type `Crtc<T>` via type invariants.
+-    // - We're guaranteed by DRM that `crtc` is pointing to a valid initialized state.
+-    let crtc = unsafe { Crtc::from_raw(crtc) };
+-
+-    // SAFETY: DRM never passes an invalid ptr for `state`
+-    let state = unsafe { AtomicStateMutator::new(NonNull::new_unchecked(state)) };
+-
+-    // SAFETY:
+-    // - Since we're in the atomic_enable callback, we're guaranteed by DRM that both the old and
+-    //   new crtc state are present in this atomic state.
+-    // - We just created the state mutator above, so other mutators cannot be taken out on the crtc
+-    //   state yet.
+-    let commit = unsafe { CrtcAtomicCommit::new(crtc, &state) };
+-
+-    T::atomic_enable(commit);
+-}
+-
+-unsafe extern "C" fn atomic_disable_callback<T: DriverCrtc>(
+-    crtc: *mut bindings::drm_crtc,
+-    state: *mut bindings::drm_atomic_commit,
+-) {
+-    // SAFETY:
+-    // - We're guaranteed `crtc` points to a valid instance of `drm_crtc`
+-    // - We're guaranteed that `crtc` is of type `Plane<T>` by `DriverPlane`s type invariants.
+-    let crtc = unsafe { Crtc::from_raw(crtc) };
+-
+-    // SAFETY: We're guaranteed that `state` points to a valid `drm_crtc_state` by DRM
+-    let state = unsafe { AtomicStateMutator::new(NonNull::new_unchecked(state)) };
+-
+-    // SAFETY:
+-    // - Since we're in the atomic_disable callback, we're guaranteed by DRM that both the old and
+-    //   new crtc state are present in this atomic state.
+-    // - We just created the state mutator above, so other mutators cannot be taken out on the crtc
+-    //   state yet.
+-    let commit = unsafe { CrtcAtomicCommit::new(crtc, &state) };
+-
+-    T::atomic_disable(commit);
+-}
+diff --git a/rust/kernel/drm/kms/plane.rs b/rust/kernel/drm/kms/plane.rs
+index 177568d0d87a..6412d98f7b8f 100644
+--- a/rust/kernel/drm/kms/plane.rs
++++ b/rust/kernel/drm/kms/plane.rs
+@@ -113,11 +113,10 @@ pub trait DriverPlane: Send + Sync + Sized {
+     /// The generated C vtable for this [`DriverPlane`] implementation.
+     const OPS: &'static DriverPlaneOps = &DriverPlaneOps {
+         funcs: bindings::drm_plane_funcs {
+-            atomic_create_state: None,
++            atomic_create_state: Some(atomic_create_state_callback::<Self::State>),
+             update_plane: Some(bindings::drm_atomic_helper_update_plane),
+             disable_plane: Some(bindings::drm_atomic_helper_disable_plane),
+             destroy: Some(plane_destroy_callback::<Self>),
+-            reset: Some(plane_reset_callback::<Self>),
+             set_property: None,
+             atomic_duplicate_state: Some(atomic_duplicate_state_callback::<Self::State>),
+             atomic_destroy_state: Some(atomic_destroy_state_callback::<Self::State>),
+@@ -1453,13 +1452,6 @@ impl<'a, T: DriverPlane> PlaneAtomicCommit<'a, T> {
+     }
+ }
+ 
+-    // DRM takes ownership of the state from here, resets it, and then assigns it to the plane
+-    // SAFETY:
+-    // - DRM guarantees that `plane` points to a valid instance of `drm_plane`.
+-    // - The cast to `drm_plane_state` is safe via `PlaneState`s type invariants.
+-    unsafe { bindings::__drm_atomic_helper_plane_reset(plane, KBox::into_raw(new).cast()) };
+-}
+-
+ unsafe extern "C" fn atomic_update_callback<T: DriverPlane>(
+     plane: *mut bindings::drm_plane,
+     state: *mut bindings::drm_atomic_commit,
+-- 
+2.56.1
+

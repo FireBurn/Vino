@@ -1,0 +1,93 @@
+From 591e75c9f603b8f4bae527006eaf44a4b2efa209 Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Mon, 27 Jul 2026 16:54:31 +0100
+Subject: [PATCH] rust: hrtimer: expose interrupt state in hard callbacks
+
+Hard hrtimer modes guarantee that their callbacks run with local
+interrupts disabled. Carry that guarantee through HrTimerCallbackContext
+so users of IRQ-aware locks do not need to assert the callback
+context themselves.
+
+Assisted-by: Claude:claude-opus-5
+Signed-off-by: Mike Lothian <mike@fireburn.co.uk>
+---
+ rust/kernel/time/hrtimer.rs | 21 ++++++++++++++++++++-
+ 1 file changed, 20 insertions(+), 1 deletion(-)
+
+diff --git a/rust/kernel/time/hrtimer.rs b/rust/kernel/time/hrtimer.rs
+index a53f7f1341be..2a1f5686440a 100644
+--- a/rust/kernel/time/hrtimer.rs
++++ b/rust/kernel/time/hrtimer.rs
+@@ -415,7 +415,7 @@
+ // By using a handle, we can make the handle own the callback target and avoid these problems.
+ 
+ use super::{ClockId, Delta, Instant};
+-use crate::{prelude::*, types::Opaque};
++use crate::{interrupt::LocalInterruptDisabled, prelude::*, types::Opaque};
+ use core::{marker::PhantomData, ptr::NonNull};
+ use pin_init::PinInit;
+ 
+@@ -911,6 +911,11 @@ pub trait HrTimerMode: private::Sealed {
+     type Expires: HrTimerExpires;
+ }
+ 
++/// A timer mode whose callback runs with local interrupts disabled.
++///
++/// This trait is sealed by [`HrTimerMode`].
++pub trait HardHrTimerMode: HrTimerMode {}
++
+ /// Timer that expires at a fixed point in time.
+ pub struct AbsoluteMode<C: ClockId>(PhantomData<C>);
+ 
+@@ -993,6 +998,7 @@ impl<C: ClockId> HrTimerMode for AbsoluteHardMode<C> {
+     type Clock = C;
+     type Expires = Instant<C>;
+ }
++impl<C: ClockId> HardHrTimerMode for AbsoluteHardMode<C> {}
+ 
+ /// Timer with relative expiration, handled in hard irq context.
+ pub struct RelativeHardMode<C: ClockId>(PhantomData<C>);
+@@ -1002,6 +1008,7 @@ impl<C: ClockId> HrTimerMode for RelativeHardMode<C> {
+     type Clock = C;
+     type Expires = Delta;
+ }
++impl<C: ClockId> HardHrTimerMode for RelativeHardMode<C> {}
+ 
+ /// Timer with absolute expiration, pinned to CPU and handled in hard irq context.
+ pub struct AbsolutePinnedHardMode<C: ClockId>(PhantomData<C>);
+@@ -1011,6 +1018,7 @@ impl<C: ClockId> HrTimerMode for AbsolutePinnedHardMode<C> {
+     type Clock = C;
+     type Expires = Instant<C>;
+ }
++impl<C: ClockId> HardHrTimerMode for AbsolutePinnedHardMode<C> {}
+ 
+ /// Timer with relative expiration, pinned to CPU and handled in hard irq context.
+ pub struct RelativePinnedHardMode<C: ClockId>(PhantomData<C>);
+@@ -1020,6 +1028,7 @@ impl<C: ClockId> HrTimerMode for RelativePinnedHardMode<C> {
+     type Clock = C;
+     type Expires = Delta;
+ }
++impl<C: ClockId> HardHrTimerMode for RelativePinnedHardMode<C> {}
+ 
+ /// Privileged smart-pointer for a [`HrTimer`] callback context.
+ ///
+@@ -1076,6 +1085,16 @@ pub fn forward(&mut self, now: HrTimerInstant<T>, interval: Delta) -> u64 {
+     pub fn forward_now(&mut self, duration: Delta) -> u64 {
+         self.forward(HrTimerInstant::<T>::now(), duration)
+     }
++
++    /// Returns proof that local interrupts are disabled for a hard timer callback.
++    pub fn local_interrupt_disabled(&self) -> &LocalInterruptDisabled
++    where
++        T::TimerMode: HardHrTimerMode,
++    {
++        // SAFETY: `Self` can only be constructed while running this timer's callback, and the
++        // `HardHrTimerMode` bound guarantees that the callback runs in hard interrupt context.
++        unsafe { LocalInterruptDisabled::assume_disabled() }
++    }
+ }
+ 
+ /// Use to implement the [`HasHrTimer<T>`] trait.
+-- 
+2.56.1
+
