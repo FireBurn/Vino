@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What's missing · Vino</title>
+<meta name="description" content="Vino, a Linux driver for DisplayLink DL3 docks."><style>:root{color-scheme:light dark;--a:#8a1c3c}@media(prefers-color-scheme:dark){:root{--a:#f08aa8}}
+body{font:1rem/1.6 system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1rem}
+a{color:var(--a)}nav{display:flex;flex-wrap:wrap;gap:.25rem 1rem;border-bottom:1px solid #8884;padding-bottom:.5rem}
+nav [aria-current]{font-weight:700}.timeline li{margin-bottom:1rem}.src{display:block;font-size:.85rem;opacity:.75}
+code{overflow-wrap:anywhere}footer{border-top:1px solid #8884;margin-top:2rem;font-size:.85rem;opacity:.75}</style></head>
+<body><nav><a href="./">Home</a><a href="what-happened.html">What happened</a><a href="how-it-works.html">How DL3 docks work</a><a href="whats-missing.html" aria-current=page>What's missing</a><a href="fighting-back.html">Fighting back</a><a href="support.html">Support</a><a href="news.html">In the news</a><a href="contact.html">Contact</a></nav><main><h1>What's missing</h1>
+<p>Two parts of the driver aren't published. Here's what they're for and what you lose without them.
+I've deliberately not described how to write them</p>
+<h2>The block transform</h2>
+<ul>
+<li>It's the step in the video encoder between reading a block of pixels and compressing the numbers that describe it</li>
+<li>Without it the driver can't encode a picture, so it can't show your desktop</li>
+<li>In the code, <code>transform()</code> in <code>video/haar/transform.rs</code> now logs an error and returns "not supported"</li>
+</ul>
+<h2>Choosing which parts of the screen to send</h2>
+<ul>
+<li>It's the step that works out, after something on screen changes, which pieces need to be encoded and sent again</li>
+<li>Without it every update is treated as a whole frame, which would be much more work even if the rest were there</li>
+<li>It was mostly in <code>video.rs</code> and <code>drm_sink/scanout.rs</code></li>
+</ul>
+<h2>What's still there</h2>
+<p>The rest of the driver is published, including dock detection, mode setting, the cursor, colour
+management and the code that frames data for the dock</p>
+<h2>Why</h2>
+<p>I'm holding these back only because of Synaptics' legal threats and because I can't fight them on
+an even footing. Leaving them out isn't an admission that they, or anything else in Vino, infringe
+any patent. The patents Synaptics rely on are public:
+<a href="https://lwn.net/images/pdf/GB2484736.pdf">GB2484736</a> and
+<a href="https://lwn.net/images/pdf/GB2485613.pdf">GB2485613</a></p>
+</main>
+<footer><p><a href="https://www.fireburn.co.uk">fireburn.co.uk</a>. All trade marks belong to their owners.
+This project is not affiliated with or endorsed by Synaptics or DisplayLink</p></footer></body></html>
