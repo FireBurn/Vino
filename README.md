@@ -19,9 +19,8 @@ More at <https://vino.fireburn.co.uk>.
 - `patches/rust/`: Rust binding patches the driver depends on.
 - `patches/drm-vino/`: the driver as a patch series, on top of those bindings.
 
-This isn't a complete kernel tree. The series was made against a development
-tree (`v7.3-20221-g43be7073a28b`) which also carries Rust KMS work by others
-that isn't upstream yet, so the patches may not apply elsewhere as they are.
+For a full kernel tree with all of this applied, use the `vino` branch of
+<https://github.com/FireBurn/linux/tree/vino>.
 
 It compiles with three unused-code warnings. The KUnit tests have not been run
 and this version has not been tried on a dock.
