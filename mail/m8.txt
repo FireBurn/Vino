@@ -1,0 +1,62 @@
+Hi Andrew
+
+I'm on holiday at the moment without access to my computer and won't be
+back home in Scotland until the 13th. Given that, I'd ask for an extension
+to your 11 October deadline until I'm back and can go through the claim
+charts and the letter properly, ideally with someone qualified to help me
+read them
+
+While I've got a moment, I want to be clear about a couple of things
+
+I'm not a company. I don't have a legal team or a budget for one. Vino is
+something I put together in my own time, as a hobbyist, using a Claude
+subscription, because I wanted the DisplayLink hardware I already own to
+work properly on Linux
+
+If I can do that on my own with a consumer AI subscription and no funding,
+your actual competitors, who have engineering teams, legal budgets and a
+direct commercial incentive to do it, will find it considerably easier.
+Pursuing me doesn't change that, and I don't think it achieves what you're
+trying to achieve
+
+I'm also not trying to make any money from this. The goal has only ever
+been a better experience for people who already own DisplayLink hardware,
+not a competing product
+
+If there are companies out there actually cloning your hardware or using
+this kind of information to build competing docks, nothing I've done
+stops you pursuing them directly, and that seems like a more proportionate
+use of your time than pursuing an individual who's given you everything
+openly from day one
+
+It's also not the first time I've tried to engage constructively rather
+than just going ahead unilaterally. Beyond the GitHub issue I raised back
+in July asking to collaborate, which is still open without a response, I've
+also submitted fixes to the official EVDI driver itself that have simply
+been ignored. That makes it difficult to square with any suggestion that I
+haven't tried to work with Synaptics and DisplayLink directly
+
+I'd like to suggest a practical way forward rather than just deadlines and
+penalties. I'm willing to pause any further public development of the
+specific strip/Haar encoding code identified in the claim charts, and not
+add anything new to it, while we actually discuss this properly, if in
+return Synaptics pauses the 11 October deadline and the escalating
+monetary demand for the same period. If there's a reasonable way to
+license or clear that specific piece for non-commercial, hobbyist use,
+along the lines of what OIN already exists to do, I'd much rather explore
+that than have this turn into litigation that doesn't obviously benefit
+either of us
+
+I'd still appreciate answers to what I asked back in August: Synaptics'
+position on how this interacts with the OIN commitments, and specifically
+which parts of the claim charts you believe describe something that isn't
+already standard, publicly documented USB/display behaviour. On that
+point, I'd also note that the Haar transform itself is a wavelet technique
+dating back to 1909, long in the public domain and used in other
+compression standards such as JPEG2000, so I'd genuinely like to
+understand what Synaptics considers novel here beyond applying a
+well-known mathematical transform to display data
+
+Cheers
+
+Mike

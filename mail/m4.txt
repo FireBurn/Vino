@@ -1,0 +1,113 @@
+Hi Andrew
+
+Thanks for taking the time to write to me and set out Synaptics' concerns
+
+I've finally had a chance to sit down and read through your email and the
+attached letter properly. I have to admit I wasn't expecting quite such a
+dramatic escalation, and I'm still struggling a little to understand
+exactly what Synaptics believes I'm doing wrong
+
+One thing that surprised me in the letter was the suggestion that I hadn't
+engaged with Synaptics
+
+Before Michal emailed me on 20 July I'd already tried to engage directly
+with people at Synaptics about Vino, and I'd opened an issue on the
+DisplayLink EVDI GitHub tracker specifically explaining what I was doing,
+offering to collaborate and asking for some non-confidential technical
+guidance:
+
+https://github.com/DisplayLink/evdi/issues/577
+
+That issue is still open without a response
+
+I appreciate that Michal subsequently contacted me to raise the general
+patent concern, but none of the technical questions or offers to
+collaborate have really been answered. It feels a little odd that I've now
+received a 13 page legal letter when I'd genuinely been trying to talk to
+you
+
+On the patents themselves, I'm afraid I'm very much not a patent expert,
+which is part of why I'm having difficulty understanding the letter
+
+Appendix A contains a very large number of patents, but quite a few appear
+from their titles to concern things like electrical connectors, wireless
+docking, headset technology, security devices and other hardware
+functionality that, as far as I can tell, Vino doesn't implement at all
+
+Others have much broader titles around display processing, USB, compression
+and docking. Some of those seem, at least to a layman like me, to describe
+types of functionality that exist elsewhere in the Linux graphics and USB
+stacks and in other USB docking solutions
+
+I may be completely misunderstanding the patents, of course. That's really
+the problem with only having a list of titles
+
+Could you therefore be a bit more specific about what Synaptics actually
+believes Vino infringes?
+
+In particular, could you identify the specific patents and claims you are
+relying on, and which parts of Vino you believe practise each of those
+claims? A claim chart mapping the relevant claims to the relevant code
+would make it much easier for me to understand and properly respond to your
+concerns.
+
+At the moment I'm being asked, as an individual hobbyist, to assess more
+than 125 patents without being told which claims you believe I've infringed
+or how. I don't realistically know how I'm supposed to do that
+
+There's another thing I'm a little confused about
+
+I understand that Synaptics is a member of the Open Invention Network, and
+I am also now an OIN licensee. I'd understood that the OIN cross licence
+was intended to reduce exactly this sort of patent problem around Linux and
+open source software
+
+I'm not claiming to understand all the legal detail there either, but could
+you explain Synaptics' position on how the patents and claims you're
+asserting against Vino interact with our respective OIN commitments?
+
+I'd also really like to understand what Synaptics' end goal is here
+
+I'm not a company and I'm not trying to build a competing dock. This is a
+hobby project that started because I wanted the DisplayLink hardware I
+already owned to work better on Linux
+
+Vino is intended to make DisplayLink hardware more useful. It already
+implements functionality that isn't currently available through Synaptics'
+Linux support, and if it were eventually accepted upstream it could work as
+part of a standard Linux installation without users having to install a
+separate proprietary driver stack
+
+From my point of view that makes existing DisplayLink hardware more useful
+and, hopefully, more valuable
+
+I'm also not trying to obtain or reproduce Synaptics source code or
+confidential information. I've tried to document where everything I've
+learned has come from and to conduct the work openly and in good faith
+
+So if there's something more specific Synaptics is worried about, whether
+that's a particular feature, a particular piece of code, interoperability,
+security, or something else entirely, I'd genuinely like to understand what
+it is and whether there's a sensible way to address it
+
+I've deliberately not tried to turn your letter into a public argument or
+involve the press. I'd much rather sort this out directly and
+constructively. I don't think a public dispute between Synaptics and an
+individual open source developer would be particularly helpful for either
+of us, especially within the Linux and open source communities
+
+Given the breadth of the demands in your letter, I also don't think I can
+reasonably provide the signed undertaking you've requested by 28 August
+without first understanding which patent claims you're actually alleging
+are infringed
+
+Could you therefore please provide the specific claims and mappings above
+and confirm a reasonable extension to the deadline while I consider them?
+
+I'd genuinely prefer if we could reset this slightly and have the
+constructive conversation that I thought we were trying to have in the
+first place
+
+Cheers
+
+Mike

@@ -1,0 +1,26 @@
+SUBJECT TO FRE 408
+
+Dear Mr. Lothian,
+
+Yes, you should be concerned. Very concerned, actually.
+
+As you previously requested, we have been documenting your ongoing patent infringement by mapping your Vino driver to specific claims of our DisplayLink patents. I will provide this claim mapping documentation to you within the next two weeks. I will also be sending to you our demand for substantial monetary compensation to recoup the cost and effort required to create such documentation of your infringing acts. I previously gave you the opportunity to stop your infringement, but you decided to push back and not heed my warnings, and so now we are escalating as we deem appropriate.
+
+You will be hearing from our local UK patent counsel as well regarding this matter.
+
+If you are not currently represented by competent legal counsel, I strongly recommend that you obtain legal representation promptly. You are going to need it.
+
+By open sourcing our DisplayLink technology for whatever personal reasons you may have as a "hobbyist," you will be single-handedly eviscerating DisplayLink's competitive advantage in this crowded market by educating our competitors and other third parties as to how we implement our proprietary technology, which we have gone to great lengths and great expense to prevent. Your actions are literally putting tens of millions of dollars of corporate revenue at risk. In short, you are making a significant, dramatic, and grave business decision on behalf of Synaptics and DisplayLink that you have absolutely no authority to make. We will not and cannot let this happen. Given the magnitude of the potential damages resulting from your actions, do you still wonder why our response to you has been so forceful?
+
+And to clarify, DisplayLink is not a member of OIN, and none of the DisplayLink technology is licensable through OIN or any other organization. Only from Synaptics and DisplayLink. As you have not been granted any license to make, use, etc. our protected technology, your actions have been and continue to be infringing.
+
+If you'd like to notify the media or otherwise publicize our response, I encourage you to do so. We welcome any and all free publicity to let the world (in particular, our competitors and our shareholders) know that Synaptics aggressively defends and protects its DisplayLink IP from all threats of infringement.
+
+You will hear from me again within the next two weeks.
+
+Respectfully,
+Andrew Bateman
+
+Andrew J. Bateman
+Assistant General Counsel, Intellectual Property
+Synaptics Incorporated

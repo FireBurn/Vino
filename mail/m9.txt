@@ -1,0 +1,52 @@
+Hi Synaptics
+
+I'm writing to ask you to reconsider your position on Vino before I start
+challenging your patents
+
+You've made it clear you won't license GB2484736 and GB2485613, the two
+patents you say Vino infringes. I don't believe either of them are valid,
+and I'm preparing to challenge both at the UK Intellectual Property Office
+
+Before I do that, I'm giving you one final chance to let Vino go ahead in
+full
+
+In my opinion Vino adds value to your products. It lets people use the
+DisplayLink docks they've already bought on Linux, natively, without an
+out-of-tree driver. That sells your hardware, it doesn't compete with it
+
+It doesn't give your competitors anything they couldn't get for themselves.
+Anyone with a dock and a USB analyser could do what I've done, and Vino
+only talks to your hardware
+
+It would also stop the damage being done to your reputation in the
+open-source world, which judging by the coverage on LWN and Phoronix, and
+their comments, it's already been considerable
+
+Please think about what's at stake. If the two patents are revoked, they're
+gone for everyone, not just for me. In my view that alone would
+"eviscerate" the competitive edge they're meant to protect. Letting a
+hobbyist's open-source driver go ahead costs you far less
+
+As for your demands for $25,000, rising by $25,000 every week, I don't
+believe they would be legal or enforceable here in the UK. But I'd much
+rather get back to improving Vino than spend my time on a court case, and I
+expect you'd rather not have one either
+
+With onsemi's acquisition due to complete next year, this seems like a good
+moment to reset your relationship with the Linux community
+
+All I'm asking for is a written commitment that Synaptics won't pursue
+Vino, or the people who develop and use it, under these two patents, for
+example a royalty-free licence or a covenant not to sue
+
+If I haven't heard from you by Friday 18 December, I'll go ahead with the
+challenge
+
+The story so far is at https://vino.fireburn.co.uk. The code is back up at
+https://github.com/FireBurn/Vino, with a full kernel tree on the vino
+branch at https://github.com/FireBurn/linux/tree/vino. Most of the driver
+is there. The only parts I've held back are the bits you've taken issue with
+
+Cheers
+
+Mike

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vino</title>
+<meta name="description" content="Vino, a Linux driver for DisplayLink DL3 docks."><style>:root{color-scheme:light dark;--a:#8a1c3c}@media(prefers-color-scheme:dark){:root{--a:#f08aa8}}
+body{font:1rem/1.6 system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1rem}
+a{color:var(--a)}nav{display:flex;flex-wrap:wrap;gap:.25rem 1rem;border-bottom:1px solid #8884;padding-bottom:.5rem}
+nav [aria-current]{font-weight:700}.timeline li{margin-bottom:1rem}.src{display:block;font-size:.85rem;opacity:.75}
+code{overflow-wrap:anywhere}details{margin-top:.5rem}summary{cursor:pointer;color:var(--a)}.mail{border-left:3px solid #8886;padding:.25rem 0 .25rem 1rem;margin:.5rem 0;font-size:.95rem}.mail .hdr{opacity:.75;font-size:.85rem}pre{overflow-x:auto}footer{border-top:1px solid #8884;margin-top:2rem;font-size:.85rem;opacity:.75}.fbnav { --fb-bg: #faf8f5; --fb-text: #1d1b19; --fb-line: #e4ded6; --fb-accent: #b4430f; --fb-hover: #f0ebe4; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; padding: .3rem 0; font: 600 1rem/1.4 system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { .fbnav { --fb-bg: #1d1b1a; --fb-text: #eeeae4; --fb-line: #33302d; --fb-accent: #ff8a4c; --fb-hover: #2a2725; } }
+.fbnav a { color: var(--fb-text); text-decoration: none; }
+.fbnav .fb-logo { font-size: 1.25rem; font-weight: 700; }
+.fbnav .fb-logo span { color: var(--fb-accent); }
+.fbnav details { position: relative; }
+.fbnav summary { cursor: pointer; padding: .35rem .8rem; border: 1px solid var(--fb-line); border-radius: .5rem; background: var(--fb-bg); color: var(--fb-text); list-style: none; }
+.fbnav summary::-webkit-details-marker { display: none; }
+.fbnav summary::after { content: " \25BE"; }
+.fbnav summary:focus-visible, .fbnav a:focus-visible { outline: 2px solid var(--fb-accent); outline-offset: 2px; }
+.fbnav ul { position: absolute; right: 0; z-index: 10; min-width: 12rem; max-height: 70vh; overflow: auto; margin: .3rem 0 0; padding: .3rem; list-style: none; background: var(--fb-bg); border: 1px solid var(--fb-line); border-radius: .6rem; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.fbnav li { display: block; margin: 0; padding: 0; background: none; border: 0; }
+.fbnav ul a { display: block; padding: .35rem .7rem; border-radius: .4rem; font-weight: 500; }
+.fbnav ul a:hover { background: var(--fb-hover); }
+.fbnav ul a[aria-current] { color: var(--fb-accent); font-weight: 700; }</style></head>
+<body><div class="fbnav" role="navigation" aria-label="FireBurn projects"><a class="fb-logo" href="https://www.fireburn.co.uk">Fire<span>Burn</span></a><details><summary>Projects</summary><ul><li><a href="https://www.fireburn.co.uk">All projects</a></li><li><a href="https://vino.fireburn.co.uk" aria-current="page">Vino</a></li><li><a href="https://pwdhash.fireburn.co.uk">PwdHash</a></li><li><a href="https://lochssh.fireburn.co.uk">LochSSH</a></li><li><a href="https://gettaeit.fireburn.co.uk">Get Tae It</a></li><li><a href="https://raiform.fireburn.co.uk">RaiForm</a></li><li><a href="https://gillie.fireburn.co.uk">Gillie</a></li><li><a href="https://kdbtool.fireburn.co.uk">KdbTool</a></li><li><a href="https://libc.fireburn.co.uk">llvm-libc</a></li><li><a href="https://overlay.fireburn.co.uk">Overlay</a></li><li><a href="https://openrgp.fireburn.co.uk">OpenRGP</a></li><li><a href="https://scalers.fireburn.co.uk">Scalers</a></li><li><a href="https://npu.fireburn.co.uk">ggml-xdna1</a></li><li><a href="https://q2rtx.fireburn.co.uk">Quake II RTX</a></li><li><a href="https://openarmada.fireburn.co.uk">OpenArmada</a></li><li><a href="https://noodl.fireburn.co.uk">NooDL</a></li></ul></details></div><nav><a href="./" aria-current=page>Home</a><a href="what-happened.html">What happened</a><a href="how-it-works.html">How it works</a><a href="fighting-back.html">Fighting back</a><a href="support.html">Support</a><a href="news.html">In the news</a><a href="contact.html">Contact</a></nav><main><h1>Vino</h1>
+<p>Hi, I'm Mike. I had a dock with a DisplayLink chip in it that I wanted to work properly on Linux,
+so in my own time I started writing a driver for it. That became Vino, a DRM driver written in Rust
+for DisplayLink DL3 USB docks</p>
+<h2>Where things stand</h2>
+<p>Synaptics, who own DisplayLink, say Vino infringes two of their UK patents, GB2484736 and
+GB2485613. I don't agree, and I'm disputing it</p>
+<p>The code is back up at <a href="https://github.com/FireBurn/Vino">github.com/FireBurn/Vino</a>,
+with <a href="how-it-works.html#whats-missing">some parts held back</a>, and there's a full kernel tree on the
+<a href="https://github.com/FireBurn/linux/tree/vino"><code>vino</code> branch</a>. Without those parts it
+can't encode a picture for now</p>
+<p>I want to be clear about why. The code I'm holding back is code Synaptics have taken issue with,
+and I'm only holding it back because of their legal threats and because I can't fight them on an
+even footing. It isn't because I think they're right. I don't, and I'm still disputing it</p>
+<p>Thanks for taking the time to read about it. You can see <a href="what-happened.html">what happened</a>,
+<a href="fighting-back.html">what I'm doing about it</a> and <a href="support.html">how you can help</a></p>
+<p>Cheers<br>Mike</p>
+</main>
+<footer><p><a href="https://www.fireburn.co.uk">fireburn.co.uk</a>. All trade marks belong to their owners.
+This project is not affiliated with or endorsed by Synaptics or DisplayLink</p></footer></body></html>

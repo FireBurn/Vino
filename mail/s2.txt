@@ -1,0 +1,22 @@
+Hi Mike,
+
+I hope you don’t mind me reaching out directly.
+
+I came across your work on the VINO project and the accompanying documentation you’ve been publishing, including the vino-docs repository. It’s obvious you’ve put a significant amount of effort into understanding how DisplayLink devices work, and I appreciate that you’ve been open about your progress and even reached out to us previously through the EVDI project.
+
+I also noticed your work on revdi, your Rust implementation of EVDI. To avoid any misunderstanding, that isn’t what concerns us. EVDI is an open-source kernel component that we publish ourselves, and reimplementing its interfaces is a very different matter from attempting to implement the proprietary DisplayLink protocol itself.
+
+The reason I’m writing is that DisplayLink is not an open standard. The protocol, codec, and other technologies used by DisplayLink devices are proprietary to Synaptics and are protected by a substantial portfolio of patents in a number of jurisdictions, including the UK.
+
+From what you’ve published, it appears that the VINO project is progressing beyond interoperability work and toward implementing technology that we believe is covered by those patents. While many developers understandably focus on avoiding copyrighted source code, patent law is different. An independently written or clean-room implementation does not necessarily avoid patent infringement if it implements patented inventions.
+
+I’m mentioning this because it’s entirely possible you were unaware of the intellectual property landscape surrounding DisplayLink. If that’s the case, I’d rather make you aware of it now than have the situation become more formal later.
+
+I would encourage you to carefully consider whether continuing the project is worthwhile in light of these issues. If your goal is to improve Linux support for DisplayLink devices, we certainly appreciate the motivation, but implementing proprietary DisplayLink technology without authorization raises concerns that we cannot ignore.
+
+If you think I’ve misunderstood the scope or objectives of your work, or if you’d like to discuss this further, I’d be happy to have that conversation.
+
+Kind regards,
+
+Michal Lukaszek
+Synaptics Inc.

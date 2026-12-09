@@ -1,0 +1,14 @@
+Hi again
+
+I'm a bit concerned by the lack of acknowledgement to my last email
+
+Is it now safe to assume you're no longer concerned and I can continue my
+work?
+
+I've been running the Vino driver here for quite a while (10bit HDR now
+fully enabled) and I'm keen to upstream without patent threats hanging over
+my work
+
+Cheers
+
+Mike

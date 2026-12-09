@@ -1,0 +1,34 @@
+Hi Łukasz
+
+I've been reverse engineering DLM into a Rust kernel module called
+Vino (you might recognize the name 😉)
+
+During my testing, I found a few bugs in evdi and have submitted a
+pull request here: https://github.com/DisplayLink/evdi/pull/581
+
+Since I can't get Vino fully working just yet, I decided to test some
+of my code paths by reimplementing evdi in Rust using the Rust
+abstractions/bindings I've been developing:
+https://github.com/FireBurn/revdi. This is working great and even
+includes a few features that evdi doesn't currently have enabled (such
+as the hardware cursor and the suggestion from this PR:
+https://github.com/DisplayLink/evdi/pull/562)
+
+I don't know how open you or Synaptics are to what I'm doing - I'm
+just looking to finish what I've started - but I've been stuck for
+weeks now. The encryption looks good, but EP08 never opens (details
+here: https://github.com/FireBurn/vino-scripts/blob/main/docs/BLOCKER.md)
+
+I'm not sure if it's something the firmware itself doesn't like,
+something I've missed that isn't tracking on usbmon, differences
+between the Rust USB implementation and libusb, or if I've simply
+overlooked something else entirely
+
+Any guidance or insight you could share would be greatly appreciated
+
+Equally, if responding to this would get you into trouble, please let
+me know and I won't email anyone at Synaptics again
+
+Cheers
+
+Mike

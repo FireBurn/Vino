@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · Vino</title>
+<meta name="description" content="Vino, a Linux driver for DisplayLink DL3 docks."><style>:root{color-scheme:light dark;--a:#8a1c3c}@media(prefers-color-scheme:dark){:root{--a:#f08aa8}}
+body{font:1rem/1.6 system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1rem}
+a{color:var(--a)}nav{display:flex;flex-wrap:wrap;gap:.25rem 1rem;border-bottom:1px solid #8884;padding-bottom:.5rem}
+nav [aria-current]{font-weight:700}.timeline li{margin-bottom:1rem}.src{display:block;font-size:.85rem;opacity:.75}
+code{overflow-wrap:anywhere}details{margin-top:.5rem}summary{cursor:pointer;color:var(--a)}.mail{border-left:3px solid #8886;padding:.25rem 0 .25rem 1rem;margin:.5rem 0;font-size:.95rem}.mail .hdr{opacity:.75;font-size:.85rem}pre{overflow-x:auto}footer{border-top:1px solid #8884;margin-top:2rem;font-size:.85rem;opacity:.75}.fbnav { --fb-bg: #faf8f5; --fb-text: #1d1b19; --fb-line: #e4ded6; --fb-accent: #b4430f; --fb-hover: #f0ebe4; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; padding: .3rem 0; font: 600 1rem/1.4 system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { .fbnav { --fb-bg: #1d1b1a; --fb-text: #eeeae4; --fb-line: #33302d; --fb-accent: #ff8a4c; --fb-hover: #2a2725; } }
+.fbnav a { color: var(--fb-text); text-decoration: none; }
+.fbnav .fb-logo { font-size: 1.25rem; font-weight: 700; }
+.fbnav .fb-logo span { color: var(--fb-accent); }
+.fbnav details { position: relative; }
+.fbnav summary { cursor: pointer; padding: .35rem .8rem; border: 1px solid var(--fb-line); border-radius: .5rem; background: var(--fb-bg); color: var(--fb-text); list-style: none; }
+.fbnav summary::-webkit-details-marker { display: none; }
+.fbnav summary::after { content: " \25BE"; }
+.fbnav summary:focus-visible, .fbnav a:focus-visible { outline: 2px solid var(--fb-accent); outline-offset: 2px; }
+.fbnav ul { position: absolute; right: 0; z-index: 10; min-width: 12rem; max-height: 70vh; overflow: auto; margin: .3rem 0 0; padding: .3rem; list-style: none; background: var(--fb-bg); border: 1px solid var(--fb-line); border-radius: .6rem; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.fbnav li { display: block; margin: 0; padding: 0; background: none; border: 0; }
+.fbnav ul a { display: block; padding: .35rem .7rem; border-radius: .4rem; font-weight: 500; }
+.fbnav ul a:hover { background: var(--fb-hover); }
+.fbnav ul a[aria-current] { color: var(--fb-accent); font-weight: 700; }</style></head>
+<body><div class="fbnav" role="navigation" aria-label="FireBurn projects"><a class="fb-logo" href="https://www.fireburn.co.uk">Fire<span>Burn</span></a><details><summary>Projects</summary><ul><li><a href="https://www.fireburn.co.uk">All projects</a></li><li><a href="https://vino.fireburn.co.uk" aria-current="page">Vino</a></li><li><a href="https://pwdhash.fireburn.co.uk">PwdHash</a></li><li><a href="https://lochssh.fireburn.co.uk">LochSSH</a></li><li><a href="https://gettaeit.fireburn.co.uk">Get Tae It</a></li><li><a href="https://raiform.fireburn.co.uk">RaiForm</a></li><li><a href="https://gillie.fireburn.co.uk">Gillie</a></li><li><a href="https://kdbtool.fireburn.co.uk">KdbTool</a></li><li><a href="https://libc.fireburn.co.uk">llvm-libc</a></li><li><a href="https://overlay.fireburn.co.uk">Overlay</a></li><li><a href="https://openrgp.fireburn.co.uk">OpenRGP</a></li><li><a href="https://scalers.fireburn.co.uk">Scalers</a></li><li><a href="https://npu.fireburn.co.uk">ggml-xdna1</a></li><li><a href="https://q2rtx.fireburn.co.uk">Quake II RTX</a></li><li><a href="https://openarmada.fireburn.co.uk">OpenArmada</a></li><li><a href="https://noodl.fireburn.co.uk">NooDL</a></li></ul></details></div><nav><a href="./">Home</a><a href="what-happened.html">What happened</a><a href="how-it-works.html" aria-current=page>How it works</a><a href="fighting-back.html">Fighting back</a><a href="support.html">Support</a><a href="news.html">In the news</a><a href="contact.html">Contact</a></nav><main><h1>How it works</h1>
+<p>This is how Vino gets a picture from your computer onto a monitor plugged into a DisplayLink DL3 dock, from the moment you plug it in. It also covers the two parts of the driver I've held back, which sit in the middle of that journey, and why</p>
+<p>The short lists name the file in the Vino source each point comes from. The rest is my own description, written from watching my driver talk to my dock and from the published HDCP specification. There's no code here, and I've left out keys, tables and fixed constants</p>
+<ul>
+<li><a href="#finding">Finding the dock</a></li>
+<li><a href="#talking">Talking to the dock</a></li>
+<li><a href="#mode">Setting a mode</a></li>
+<li><a href="#pictures">Sending pictures</a></li>
+<li><a href="#whats-missing">What's held back, and why</a></li>
+</ul>
+<h2 id="finding">Finding the dock</h2><ul><li>The driver binds to any device from vendor <code>17e9</code> with a DL3 display interface (class <code>ff</code>, subclass 0, protocol 3), not to a list of product IDs <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li><li>Three hardware families are supported: Ella (DL-3x00), Ridge (DL-6xxx) and Navarro (DL-7000) <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li><li>The family is read from a vendor descriptor in the dock's USB configuration, so it is known when the device is probed. A dock of an unsupported family is declined by name <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li><li>The number of connectors comes from how many video endpoints the device exposes <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li></ul>
+<h2 id="talking">Talking to the dock</h2>
+<p>A DL3 dock is a small computer on the end of a USB cable, and it won't show anything until the driver has been through three stages with it. First a plain opening, where the two sides introduce themselves. Then an authentication exchange based on HDCP 2.2, which ends with both sides holding the same session key. After that comes an encrypted control session for everything that isn't pixels. Pixels travel separately, on a bulk endpoint of their own for each monitor</p>
+<h3>The framing</h3>
+<p>Every message starts with a 16 byte header: a direction field, the frame size, a message type, a subtype, an auxiliary value and a sequence number. One type is the opening marker, one is plain initialisation, and one carries the authentication, the encrypted control messages and the video. The auxiliary value means different things for different types. For video it carries padding or fragmentation state, so it can't be treated as a length</p>
+<p>Control messages go out on one endpoint and replies come back on another. The reply endpoint always has a request waiting, because replies can arrive tightly packed and some are lost if there's a gap between reads</p>
+<h3>The authentication</h3>
+<p>The dock behaves as an HDCP 2.2 receiver and the driver as the transmitter. It's the standard exchange. The driver sends its first random value and the dock answers with its certificate. The driver checks it and sends a fresh master key wrapped with the dock's public key, and the two sides prove they derived the same keys. A locality check follows, where the dock has to answer within a time limit, and then the session key is exchanged</p>
+<p>The dock is also a repeater, because monitors hang off it, so there's a second round for the devices downstream. The driver verifies the dock's list of receivers and sends back an acknowledgement made from half of a verification value. It has to be the right half. Sending the wrong one was my longest-running bug, because everything else still checked out and the dock simply went quiet afterwards</p>
+<p>None of this is secret. It's the public HDCP specification, applied to a USB dock</p>
+<h3>The encryption</h3>
+<p>What's DisplayLink's own is how the session key is used afterwards</p>
+<ul>
+<li>The key isn't used as it comes out of HDCP. A fixed DisplayLink value is mixed into it first, and the result is the control key</li>
+<li>Control messages are encrypted with AES in counter mode, using that key</li>
+<li>Each message ends with a 16 byte tag made with AES-CMAC. The tag covers a value derived from the session, the message's sequence number and the encrypted bytes, so it's encrypt-then-MAC</li>
+<li>Replies are checked the same way before anything inside them is looked at</li>
+</ul>
+<p>Inside each encrypted message there's a small header of its own, with a message id, a subcommand and a counter. The messages cover checking which monitors are plugged in, reading their EDID, setting modes, creating and moving the cursor, and a heartbeat</p>
+<p>Before the encrypted part, the driver has to send a set of plain messages that restate the authentication values for this session. Skipping those was the other thing that kept the dock silent. Replaying a recording of an old session doesn't work either, even when it matches byte for byte, because the dock only accepts what belongs to the session it's actually in</p>
+<h2 id="mode">Setting a mode</h2><ul><li>Each connector has a primary plane, a cursor plane, a CRTC, an encoder and a channel for reading the monitor's EDID <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li><li>A mode is sent to the dock as a timing plus two control words describing sync polarity and the video identification code <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li><li>Modes beyond a dock's per-connector or dock-wide pixel rate limits are refused <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li><li>Atomic commits record the wanted state and wake an ordered control queue. USB transfers are not issued from the atomic callback, and failed control transfers are retried <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li></ul>
+<p>The mode itself travels in the encrypted control session described above. The first picture after a mode is set starts with the decoder's set-up information and some training data, and if that can't be built completely, nothing is sent</p>
+<h2 id="pictures">Sending pictures</h2>
+<p>The dock can't scan out a buffer in the computer's memory, so the computer compresses each frame and sends it over USB. Two of the steps below are the parts I've held back, and they're marked</p>
+<h3>Taking a snapshot</h3>
+<p>The driver copies the framebuffer into a private snapshot, so what gets encoded can't change underneath it. It does this a strip at a time and works out a hash of each strip as it copies</p>
+<h3>Changing the colours</h3>
+<p>The screen isn't encoded as red, green and blue. Two of the channels are the differences between blue and green, and between red and green. The third is a brightness value made from green plus a quarter of those two differences. Everything is scaled up by 64 so it stays whole numbers. When a difference is negative the shift rounds towards negative infinity, and that detail matters, because getting it wrong shifts colours very slightly and still looks plausible</p>
+<p>The colour channels are not shrunk. Many video formats keep fewer colour pixels than brightness pixels, but that smears coloured text, so each pixel keeps all three values</p>
+<h3>The block transform (held back)</h3>
+<p>Each 8 by 8 block goes through a Haar transform, three levels deep. At each level every pair of neighbours is replaced by their sum and their difference, first along the rows and then down the columns. That splits the block into a smaller blurred copy plus three sets of differences: horizontal, vertical and diagonal. The next level works on the blurred copy only</p>
+<p>The result is 64 numbers per channel. The first is the average of the whole block. Then come the three coarsest sets of differences, then the next level, then the finest. On the flat areas of a desktop almost every difference is zero, which is why the finest ones come last. The numbers are divided by 64 at the end to undo the scaling</p>
+<p>In the published code, <code>transform()</code> in <code>video/haar/transform.rs</code> now logs an error and returns "not supported". Without it the driver can't encode a picture, so it can't show your desktop</p>
+<h3>Making the numbers smaller</h3>
+<p>Each number is divided by a power of two, which is done with shifts. Averages use a bigger step for colour than for brightness, and the finest colour differences use bigger steps than the coarse ones. Rounding is to the nearest value, with halves going up, and that applies to negatives too</p>
+<h3>Writing them out</h3>
+<p>The numbers are written with a variable length code that sends common values in fewer bits</p>
+<ul>
+<li>Zero is a single bit</li>
+<li>Anything else is written as how many bits it needs, as a run of ones, then a closing zero, then the bits of the value and a sign</li>
+<li>Each block says where its last non-zero number is, so the zeros after it aren't sent at all</li>
+<li>The biggest category leaves out its closing zero, which means the decoder has to know the ceiling, and if it's wrong it quietly loses sync</li>
+<li>Brightness and colour have different ceilings</li>
+<li>At ten bits per channel every value is four times larger, so every ceiling goes up by two categories. If you forget, smooth gradients look perfect and every sharp edge is slightly wrong</li>
+</ul>
+<p>Different dock generations also disagree about the order of the bits inside a value. The two spellings are the same length, so you get records of exactly the right size that turn into noise. A flat patch can't tell them apart, because its bits are all zero</p>
+<h3>Packing strips into records</h3>
+<p>The screen is cut into strips 64 pixels wide and 16 tall, and each strip is encoded on its own. Strips are packed into records that are never bigger than 4096 bytes and are aligned to 16. The header says which monitor the record is for, which half of the strip pair, how much padding there is and the sequence number. A strip is never split over two records</p>
+<p>Records are joined into a logical frame and sent in USB requests, where only the last request may be short. USB request boundaries don't line up with record boundaries, so the dock has to be given them in order</p>
+<h3>Choosing what to send (held back)</h3>
+<p>Without this part every change is a whole screen again, which is far too much for USB. It's mostly in <code>video.rs</code> and <code>drm_sink/scanout.rs</code>, and this is how it works</p>
+<ol>
+<li>Every strip has a hash, made while copying the snapshot</li>
+<li>The driver keeps the hashes of the last frame the dock accepted</li>
+<li>After a change, a strip is chosen if its hash differs, and chosen strips go out in the order they sit on the screen</li>
+<li>If nothing differs, nothing is sent, and the sequence number doesn't even advance</li>
+</ol>
+<p>The compositor tells the kernel which rectangles changed, but I don't rely on that alone. A newer commit can replace one that never got sent, and its rectangles would be lost. Comparing against what the dock really received can't miss it, and a failed submission just leaves those strips different so they get chosen again next time</p>
+<p>A few other things come with it</p>
+<ul>
+<li><strong>Several buffers inside the dock.</strong> A change has to reach each one, so every strip keeps a count of the sends it still owes and a repeat of the same frame is queued until the count reaches zero. When the desktop goes idle the remaining sends happen anyway. The strip is only encoded once, because the encoded copy is reused</li>
+<li><strong>A full frame when the dock's picture is undefined.</strong> That's after a mode set, after a reconnection, or after a colour setting changes. After that first frame only changes go out</li>
+<li><strong>A few extra repaints after the first frame.</strong> The dock's links take a moment to settle and the picture can stay stuck without them. They're limited in number so they can't loop</li>
+<li><strong>Scattered changes are turned into rectangles of strips</strong> to keep the bookkeeping cheap, so the cost follows the strips actually touched and not the size of the screen</li>
+<li><strong>Encoded strips are cached.</strong> If a strip's pixels and colour setting haven't changed, its old bytes are used again</li>
+</ul>
+<h3>Frames and workers</h3><ul><li>Two connectors may share one bulk video endpoint <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li><li>Encoding and USB submission run on a separate worker for each connector <span class="src">Source: <code>Documentation/gpu/vino.rst</code></span></li></ul>
+<h3>How I checked it</h3>
+<p>An encoder and a decoder written by the same person share the same mistakes, and agree with each other perfectly. So I checked against recordings of what the vendor's software sent, and against a second implementation written a different way. That included the awkward cases: the largest values, padding, odd screen sizes, the record limit, and two monitors at once</p>
+<h2 id="whats-missing">What's held back, and why</h2>
+<p>Two parts of the driver aren't published, and both are described above</p>
+<ul>
+<li><strong>The block transform.</strong> It's the step between reading a block of pixels and compressing the numbers that describe it. Without it the driver can't encode a picture</li>
+<li><strong>Choosing which parts of the screen to send.</strong> It's the step that works out which pieces need encoding and sending again after something changes. Without it every update is treated as a whole frame</li>
+</ul>
+<p>The rest of the driver is published, including dock detection, mode setting, the cursor, colour management and the code that frames data for the dock</p>
+<p>I'm holding these two back only because of Synaptics' legal threats and because I can't fight them on an even footing. Leaving them out isn't an admission that they, or anything else in Vino, infringe any patent. The patents Synaptics rely on are public: <a href="https://lwn.net/images/pdf/GB2484736.pdf">GB2484736</a> and <a href="https://lwn.net/images/pdf/GB2485613.pdf">GB2485613</a></p>
+</main>
+<footer><p><a href="https://www.fireburn.co.uk">fireburn.co.uk</a>. All trade marks belong to their owners.
+This project is not affiliated with or endorsed by Synaptics or DisplayLink</p></footer></body></html>
