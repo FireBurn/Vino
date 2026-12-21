@@ -373,7 +373,7 @@ intellectual property.</p>
 </ul>
 <p>The requests should appear on the IPO's opinions pages. I'll add the links here once the IPO has issued the opinion numbers.</p>
 <!-- TODO: add the IPO opinion numbers and links for VINO-613 and VINO-736 -->
-<p>Anyone can send the IPO observations on a pending request. If you know of anything relevant that was published before October 2010, I'd like to hear about it, so please <a href="contact.html">get in touch</a>.</p>
+<p>If you know of anything relevant that was published before October 2010, I'd really like to hear about it, so please <a href="contact.html">get in touch</a>.</p>
 <p>If you'd like to help with the costs, there's more on the {a("support.html", "support page")}.</p>
 """,
     "support": """
