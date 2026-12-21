@@ -234,6 +234,7 @@ even footing. It isn't because I think they're right. I don't, and I'm still dis
 <li><a href="#pictures">Sending pictures</a></li>
 <li><a href="#whats-missing">What's held back, and why</a></li>
 <li><a href="#faster">Making it work faster</a></li>
+<li><a href="#kwin">Telling the driver what changed</a></li>
 </ul>
 <h2 id="finding">Finding the dock</h2><ul>""" + "".join([
         fact("The driver binds to any device from vendor <code>17e9</code> with a DL3 display interface (class <code>ff</code>, subclass 0, protocol 3), not to a list of product IDs.", DOC),
@@ -334,6 +335,10 @@ even footing. It isn't because I think they're right. I don't, and I'm still dis
 <p>The first piece is already up for review: <a href="https://github.com/llvm/llvm-project/pull/254917">a fix in LLVM</a> for a bug that's independent of everything else. The rest of the LLVM change comes next.</p>
 <p>The Rust side is harder. I wrote it with AI assistance, and Rust's policy doesn't accept that for compiler code generation, however carefully it's reviewed. So I'm looking for someone with Rust compiler experience who'd be willing to help get it into Rust properly, which will probably mean writing that part by hand. If that's you, please <a href="contact.html">get in touch</a>. I can't say when or whether any of this will be accepted.</p>
 <p>This builds on earlier work in LLVM and Rust by other people, who are credited in the proposals.</p>
+<h2 id="kwin">Telling the driver what changed</h2>
+<p>A USB dock has to compress every frame and send it down a cable, so it matters a lot how much of the screen it's told has changed. KWin, KDE's compositor, currently tells the kernel that the whole screen changed on every frame, even when all that moved was a blinking cursor. A driver like Vino then does the work for the full frame each time.</p>
+<p>I've opened two merge requests with KDE to improve that. <a href="https://invent.kde.org/plasma/kwin/-/merge_requests/10663">The first</a> makes KWin report the part of the screen that really changed, and takes care to stay correct when frames are merged or dropped along the way. <a href="https://invent.kde.org/plasma/kwin/-/merge_requests/10700">The second</a> stops an animation on one monitor from making every other monitor redraw, which on a USB display also costs an encode and a transfer of a frame that hasn't changed.</p>
+<p>Neither is merged yet, and it's for KDE to decide whether they're right for KWin. They'd help any driver that cares about what changed, not just mine.</p>
 """,
     "fighting-back": f"""
 <p>I dispute what Synaptics are alleging, and I believe these two patents should never have been
