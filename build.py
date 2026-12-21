@@ -430,6 +430,10 @@ grateful that you took the time to read about it.</p>
     "news": "<h2>Articles</h2><ul class=\"timeline\">" + "".join(
         f"<li>{a(url, title)}<br><span class=\"src\">{pub}, {date}</span></li>" for title, pub, date, url in [
             ("Synaptics patent claims stop work on DisplayLink drivers", "LWN.net", "10 November 2026", LWN),
+            ("Open-Source DisplayLink Driver Developer Pushes Back Against Synaptics", "Linuxiac", "9 December 2026",
+             "https://linuxiac.com/open-source-displaylink-driver-developer-pushes-back-against-synaptics/"),
+            ("He Built an Open Source DisplayLink Driver. Synaptics Wants It Gone. He Says He's Done Nothing Wrong", "It's FOSS",
+             "7 December 2026", "https://itsfoss.com/news/vino-is-back-exclsuive/"),
             ("Open-Source Developer Stands Up Against Synaptics Legal Threats For DisplayLink Driver", "Phoronix",
              "5 December 2026", "https://www.phoronix.com/news/Vino-Driver-Redacted-Back"),
             ("Vino DisplayLink driver returns with redacted code as developer challenges Synaptics patents", "FOSSWire",
