@@ -233,6 +233,7 @@ even footing. It isn't because I think they're right. I don't, and I'm still dis
 <li><a href="#mode">Setting a mode</a></li>
 <li><a href="#pictures">Sending pictures</a></li>
 <li><a href="#whats-missing">What's held back, and why</a></li>
+<li><a href="#faster">Making it work faster</a></li>
 </ul>
 <h2 id="finding">Finding the dock</h2><ul>""" + "".join([
         fact("The driver binds to any device from vendor <code>17e9</code> with a DL3 display interface (class <code>ff</code>, subclass 0, protocol 3), not to a list of product IDs.", DOC),
@@ -324,6 +325,15 @@ even footing. It isn't because I think they're right. I don't, and I'm still dis
 </ul>
 <p>The rest of the driver is published, including dock detection, mode setting, the cursor, colour management and the code that frames data for the dock.</p>
 <p>I'm holding these two back only because of Synaptics' legal threats and because I can't fight them on an even footing. Leaving them out isn't an admission that they, or anything else in Vino, infringe any patent. The patents Synaptics rely on are public: <a href="https://lwn.net/images/pdf/GB2484736.pdf">GB2484736</a> and <a href="https://lwn.net/images/pdf/GB2485613.pdf">GB2485613</a>.</p>
+<h2 id="faster">Making it work faster</h2>
+<p>The kernel is built without floating-point or SIMD registers, because saving them on every system call would be slow. When C code in the kernel wants to use SIMD, it switches the registers on for a short stretch and then off again. Rust code can't do that yet: the compiler won't let a Rust kernel function turn on features like AVX2. That matters for anything that has to move a lot of pixels, like compressing a screen.</p>
+<p>Two changes are needed, one in LLVM, the compiler Rust is built on, and one in Rust itself.</p>
+<p>At the moment the way a function hands decimal numbers and vectors to another function depends on which SIMD features that function switches on. A function using AVX2 and one that isn't disagree about where to put them, so a call between the two goes wrong without any warning. My change lets a whole program say "use the kernel's convention everywhere", where those values go in ordinary registers, so it no longer matters what a function does inside.</p>
+<p>With that guaranteed, Rust can safely let a kernel function turn on AVX2, or the Arm equivalent.</p>
+<p>This now works. With both changes, an AVX2 version of my encoder, the part I haven't published, runs inside the kernel. Playing a 4K video clip on a DL-7000 dock in 8-bit colour, it takes about 60 million CPU cycles per frame, down from about 100 for the plain version, which is roughly 40% less. The output is byte for byte the same as before. I measured that on a Ryzen 9 5900HX. On a newer Zen 4 machine, AVX-512 didn't help any further.</p>
+<p>The first piece is already up for review: <a href="https://github.com/llvm/llvm-project/pull/254917">a fix in LLVM</a> for a bug that's independent of everything else. The rest of the LLVM change comes next.</p>
+<p>The Rust side is harder. I wrote it with AI assistance, and Rust's policy doesn't accept that for compiler code generation, however carefully it's reviewed. So I'm looking for someone with Rust compiler experience who'd be willing to help get it into Rust properly, which will probably mean writing that part by hand. If that's you, please <a href="contact.html">get in touch</a>. I can't say when or whether any of this will be accepted.</p>
+<p>This builds on earlier work in LLVM and Rust by other people, who are credited in the proposals.</p>
 """,
     "fighting-back": f"""
 <p>I dispute what Synaptics are alleging, and I believe these two patents should never have been
