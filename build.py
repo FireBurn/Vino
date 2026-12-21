@@ -4,6 +4,7 @@ import fbnav
 import html
 import pathlib
 import re
+import stmt
 import sys
 
 CONTACT = sys.argv[1] if len(sys.argv) > 1 else "mike@fireburn.co.uk"
@@ -21,7 +22,7 @@ KEMP = "https://lkml.rescloud.iu.edu/hypermail/linux/kernel/2610.1/14966.html"
 PHX = "https://www.phoronix.com/news/Synaptics-Blocks-Vino-Driver"
 
 PAGES = [("index", "Home"), ("what-happened", "What happened"), ("how-it-works", "How it works"),
-         ("fighting-back", "Fighting back"), ("support", "Support"), ("news", "In the news"),
+         ("fighting-back", "Fighting back"), ("filings", "The filings"), ("support", "Support"), ("news", "In the news"),
          ("contact", "Contact")]
 
 
@@ -74,16 +75,83 @@ def fact(text, source):
     return f'<li>{text} <span class="src">Source: <code>{source}</code></span></li>'
 
 
+ESP = "https://worldwide.espacenet.com/patent/search?q=pn%3D"
+
+
+def patent_docs(items):
+    return "".join(f'<li>{ref}: {a(ESP + pn, label)}, "{title}"</li>' for ref, label, pn, title in items)
+
+
+def papers(items):
+    return "".join(f"<li>{ref}: {text}</li>" for ref, text in items)
+
+
+DOCS_613 = [
+    ("D1", "WO 2005/083558 A1", "WO2005083558A1", "Computer network architecture and method of providing display data"),
+    ("D2", "EP 0525425 A2", "EP0525425A2", "Video RAM architecture incorporating hardware decompression"),
+    ("D3", "US 6,020,924", "US6020924A", "Reduced memory size set top box which stores frames and associated motion vectors which indicate which block or blocks are to be retrieved from memory"),
+    ("D4", "US 7,430,681 B1", "US7430681B1", "Methods and apparatus for interfacing a drawing memory with a remote display controller"),
+    ("D5", "US 2005/0052465 A1", "US2005052465A1", "Wireless keyboard, video, mouse device"),
+    ("E1", "WO 2007/075134 A2", "WO2007075134A2", "Method and system for cost-efficient, high-resolution graphics/image display system"),
+    ("E3", "US 2003/0079919 A1", "US2003079919A1", "System and method for displaying an image on a network attachable display device"),
+    ("E4", "WO 2009/053780 A2", "WO2009053780A2", "Frame buffer compression for video processing devices"),
+    ("E5", "US 7,788,412 B2", "US7788412B2", "Display system and method"),
+    ("E6", "US 2006/0282855 A1", "US2006282855A1", "Multiple remote display system"),
+    ("E7", "WO 2007/023254 A2", "WO2007023254A2", "Image data processing"),
+    ("E8", "US 7,747,086 B1", "US7747086B1", "Methods and apparatus for encoding a shared drawing memory"),
+    ("E9", "EP 0525426 A1", "EP0525426A1", "Compressed image frame buffer for high resolution full color, raster displays"),
+    ("E10", "US 6,424,342 B1", "US6424342B1", "Decompressing and compositing graphical image data"),
+    ("E12", "US 4,847,677", "US4847677A", "Video telecommunication system and method for compressing and decompressing digital color video data"),
+]
+PAPERS_613 = [
+    ("E2", "AMD Geode GX1 Processor Data Book, Revision 5.0, December 2003"),
+    ("E11", "J. M. Gilbert, \"Text / Graphics and Image Transmission over Bandlimited Lossy Links\", PhD thesis, University of California, Berkeley, 19 May 2000 (Memorandum No. UCB/ERL M00/30)"),
+]
+DOCS_736 = [
+    ("D1", "WO 2005/083558 A1", "WO2005083558A1", "Computer network architecture and method of providing display data"),
+    ("D2", "WO 2009/053780 A2", "WO2009053780A2", "Frame buffer compression for video processing devices"),
+    ("D4", "US 2002/0080873 A1", "US2002080873A1", "Method and apparatus for streaming video data"),
+    ("D5", "US 5,485,212", "US5485212A", "Software video compression for teleconferencing"),
+    ("E5", "US 7,788,412 B2", "US7788412B2", "Display system and method"),
+    ("E6", "US 2009/0046937 A1", "US2009046937A1", "Method and system for data compression"),
+    ("E7", "WO 2007/023254 A2", "WO2007023254A2", "Image data processing"),
+    ("E8", "US 2004/0008212 A1", "US2004008212A1", "Reshaping irregularly-shaped images for improved compression"),
+    ("E9", "US 5,990,852", "US5990852A", "Display screen duplication system and method"),
+    ("E10", "US 5,434,567", "US5434567A", "Encoding image signals by further transforming transformed DC signals"),
+    ("E11", "US 2007/0165959 A1", "US2007165959A1", "2-dimensional signal encoding/decoding method and device"),
+]
+PAPERS_736 = [
+    ("D3", "N. Yamazaki and T. Tanaka, \"ZYWRLE: Enhanced VNC Codec for Motion Picture\", IEICE Transactions on Information and Systems (Japanese edition), Vol. J90-D, No. 7, pp. 1790 to 1798, July 2007"),
+    ("E1", "T. Richardson, \"The RFB Protocol\", RealVNC Ltd, versions 3.3 (2002) and 3.8 (2006)"),
+    ("E2", "T. Richardson, Q. Stafford-Fraser, K. R. Wood and A. Hopper, \"Virtual Network Computing\", IEEE Internet Computing, vol. 2, no. 1, pp. 33 to 38, January/February 1998"),
+    ("E3", "J. Senecal, P. Lindstrom, M. Duchaineau and K. Joy, \"An improved N-bit to N-bit reversible Haar-like transform\", Proceedings of the 12th Pacific Conference on Computer Graphics and Applications (Pacific Graphics 2004), pp. 371 to 380, October 2004"),
+    ("E4", "LibVNCServer source history: commits 059afcdf (29 January 2008) and 26b79b89 (4 February 2008), in the x11vnc 0.9.4 release tagged on 17 September 2008"),
+]
+
+STATEMENTS = {
+    "GB2485613": dict(src="src/GB2485613-statement.html", pdf="GB2485613 statement.pdf", pages=37,
+                      form="GB2485613 Form 17 (redacted).pdf", docs=DOCS_613),
+    "GB2484736": dict(src="src/GB2484736-statement.html", pdf="GB2484736 statement.pdf", pages=24,
+                      form="GB2484736 Form 17 (redacted).pdf", docs=DOCS_736),
+}
+
+
+def statement_href(pn):
+    return f"statement-{pn.lower()}.html"
+
+
 DOC = "Documentation/gpu/vino.rst"
 
 BODY = {
     "index": f"""
+<div class="latest"><p><strong>Latest, 21 December:</strong> Synaptics' deadline passed without a reply, so I've asked the UK Intellectual Property Office for its opinion on whether their two patents are valid. {a("filings.html", "See what I filed and what happens next")}, or read the statements in full: {a(statement_href("GB2485613"), "GB2485613")} and {a(statement_href("GB2484736"), "GB2484736")}</p></div>
 <p>Hi, I'm Mike. I had a dock with a DisplayLink chip in it that I wanted to work properly on Linux,
 so in my own time I started writing a driver for it. That became Vino, a DRM driver written in Rust
 for DisplayLink DL3 USB docks.</p>
 <h2>Where things stand</h2>
 <p>Synaptics, who own DisplayLink, say Vino infringes two of their UK patents, GB2484736 and
 GB2485613. I don't agree, and I'm disputing it.</p>
+<p>The deadline I gave Synaptics passed without a reply, so on 21 December I asked the UK Intellectual Property Office for its opinion on whether the two patents are valid. You can read what I filed on {a("filings.html", "the filings page")}.</p>
 <p>The code is back up at <a href="https://github.com/FireBurn/Vino">github.com/FireBurn/Vino</a>,
 with <a href="how-it-works.html#whats-missing">some parts held back</a>, and there's a full kernel tree on the
 <a href="https://github.com/FireBurn/linux/tree/vino"><code>vino</code> branch</a>. Without those parts it
@@ -104,6 +172,7 @@ even footing. It isn't because I think they're right. I don't, and I'm still dis
 <li>I don't accept that I infringe either patent, or that the patents are valid</li>
 <li>The repository was taken down. In December I put it back with two parts held back</li>
 <li>On 4 December I asked Synaptics for a written commitment not to pursue Vino. I said that if I hadn't heard by Friday 18 December I'd go ahead with the challenge</li>
+<li>The deadline passed without a reply. On 21 December I filed two requests with the UK Intellectual Property Office for opinions on whether the two patents are valid</li>
 </ul>
 <p>The steps below are in date order, in five stages. Where there's an email, click <em>Full email</em> to read it where it sits. The emails are word for word, apart from Synaptics' signature blocks and footers, and I've left out email addresses. You can also read {a(CORR, "all of them in one PDF")}, which I put together on 14 October.</p>
 """ + "".join([
@@ -141,13 +210,19 @@ even footing. It isn't because I think they're right. I don't, and I'm still dis
         stage("4. Taking Vino down, and putting it back",
             entry("By 4 November 2026", "Vino taken down", "The Vino repository had been taken down.", ("Phoronix, 4 November", PHX), ("LWN", LWN)),
             entry("December 2026", "Vino back, with parts held back", "I put the code back up with some parts held back.", ("GitHub", "https://github.com/FireBurn/Vino"))),
-        stage("5. My last email, and what happens next",
+        stage("5. The deadline, and the filings",
             entry("4 December 2026", "A last email to Synaptics", "I sent Synaptics, its UK patent attorneys and onsemi, which is buying Synaptics, a last email asking them to reconsider before I challenge the two patents. I asked for a written commitment not to pursue Vino, or the people who develop and use it, under them, for example a royalty-free licence or a covenant not to sue. I said that if I hadn't heard by Friday 18 December I'd go ahead with the challenge.",
                   ("dri-devel list", "https://lists.freedesktop.org/archives/dri-devel/2026-December/622981.html"),
                   mails=[("m9", hdr(ME, "Andrew Bateman and four other people at Synaptics",
                                     "Friday 4 December 2026, 18:38",
+                                    cc="other Synaptics staff, J A Kemp LLP, onsemi, LWN, the Open Invention Network, the Rust Foundation, Dave Airlie, Greg Kroah-Hartman and the dri-devel mailing list"))]),
+            entry("18 December 2026", "The deadline passed", "The deadline I gave Synaptics passed without a reply."),
+            entry("21 December 2026", "I asked the IPO for opinions", f"I filed two requests with the UK Intellectual Property Office for opinions on whether GB2484736 and GB2485613 are valid. I did it myself, without a lawyer, and it cost £250 for each. Everything I filed is on {a('filings.html', 'the filings page')}."),
+            entry("21 December 2026", "I told Synaptics", "I replied on the same email thread to say that I'd filed, and noted that the IPO register shows DisplayLink's address for service on both patents was changed to J A Kemp LLP on 17 December, notified on 11 December.",
+                  mails=[("m10", hdr(ME, "Andrew Bateman and four other people at Synaptics",
+                                    "Monday 21 December 2026, 13:43",
                                     cc="other Synaptics staff, J A Kemp LLP, onsemi, LWN, the Open Invention Network, the Rust Foundation, Dave Airlie, Greg Kroah-Hartman and the dri-devel mailing list"))]))
-        + f"""<p>The deadline I gave is Friday 18 December. If I haven't heard by then, I'll go ahead and ask the UK Intellectual Property Office for its opinion on whether the two patents are valid. You can read more on {a("fighting-back.html", "what I'm doing about it")}, and see {a("support.html", "how you can help")}.</p>""",
+        + f"""<p>What happens next is on {a("filings.html", "the filings page")}. You can also read more on {a("fighting-back.html", "what I'm doing about it")}, and see {a("support.html", "how you can help")}.</p>""",
 ]),
     "how-it-works": """
 <p>This is how Vino gets a picture from your computer onto a monitor plugged into a DisplayLink DL3 dock, from the moment you plug it in. It also covers the two parts of the driver I've held back, which sit in the middle of that journey, and why.</p>
@@ -250,16 +325,57 @@ even footing. It isn't because I think they're right. I don't, and I'm still dis
 <p>The rest of the driver is published, including dock detection, mode setting, the cursor, colour management and the code that frames data for the dock.</p>
 <p>I'm holding these two back only because of Synaptics' legal threats and because I can't fight them on an even footing. Leaving them out isn't an admission that they, or anything else in Vino, infringe any patent. The patents Synaptics rely on are public: <a href="https://lwn.net/images/pdf/GB2484736.pdf">GB2484736</a> and <a href="https://lwn.net/images/pdf/GB2485613.pdf">GB2485613</a>.</p>
 """,
-    "fighting-back": """
+    "fighting-back": f"""
 <p>I dispute what Synaptics are alleging, and I believe these two patents should never have been
 granted.</p>
-<p>I'm getting ready to ask the UK Intellectual Property Office for its opinion on whether
-GB2484736 and GB2485613 are valid. It costs £250 a patent, so £500 altogether.</p>
+<p>On 4 December I sent Synaptics, and onsemi who are buying them, a last email asking them to reconsider first. I asked for a written commitment not to pursue Vino, or the people who develop and use it, under those two patents, for example a royalty-free licence or a covenant not to sue. The deadline was Friday 18 December. It passed without a reply. The email is
+<a href="https://lists.freedesktop.org/archives/dri-devel/2026-December/622981.html">on the dri-devel mailing list</a>.</p>
+<p>On 21 December I filed two requests with the UK Intellectual Property Office for its opinion on whether
+GB2484736 and GB2485613 are valid. It cost £250 a patent, so £500 altogether. What I filed, and what happens next, is on {a("filings.html", "the filings page")}.</p>
 <p>I've also written to my MP and MSPs, and my MP has written to the minister responsible for
 intellectual property.</p>
-<p>On 4 December I sent Synaptics, and onsemi who are buying them, a last email asking them to reconsider first. I've asked for a written commitment not to pursue Vino, or the people who develop and use it, under those two patents, for example a royalty-free licence or a covenant not to sue. The deadline is Friday 18 December, and after that I'll go ahead with the challenges. The email is
-<a href="https://lists.freedesktop.org/archives/dri-devel/2026-December/622981.html">on the dri-devel mailing list</a>.</p>
 """ ,
+    "filings": f"""
+<p>On 21 December 2026 I filed two requests with the UK Intellectual Property Office (IPO), asking for its opinion on whether two patents are valid. I did it myself, without a lawyer, and it cost £250 for each. This page has what I filed, and what happens next.</p>
+<h2>The two patents</h2>
+<ul>
+<li><strong>GB2485613 B</strong>, "Display control device". Owner: DisplayLink (UK) Limited. Filed 22 November 2010. My reference: VINO-613</li>
+<li><strong>GB2484736 B</strong>, "Image generation". Owner: DisplayLink (UK) Limited. Filed 22 October 2010. My reference: VINO-736</li>
+</ul>
+<p>The IPO register shows J A Kemp LLP as DisplayLink's address for service on both.</p>
+<h2>What an opinion is</h2>
+<p>An opinion is a view from an examiner at the IPO on a question about a patent. It isn't legally binding, and it's a lot cheaper and quicker than going to court. If an opinion finds that a patent isn't valid because it isn't new, or because it's obvious, the IPO can go on to revoke it, though the owner gets a chance to respond or amend it first.</p>
+<h2>What I'm asking</h2>
+<p>Both requests are about validity only. I'm not asking the IPO about infringement.</p>
+<ul>
+<li><strong>GB2485613.</strong> Storing compressed display data and decompressing it each time the screen is refreshed was already known, including from DisplayLink's own earlier work. I'm asking whether the patent is new, and whether it involves an inventive step</li>
+<li><strong>GB2484736.</strong> Sending image tiles coded with the Haar transform, which is a simple way of compressing images, as positioned groups was an obvious combination of things that had already been published. I'm asking whether the patent involves an inventive step</li>
+</ul>
+<p>The statements have the detail, and you can read them in full on this site.</p>
+<h2>Read what I filed</h2>
+<p>Each request has a Form 17, which is the IPO's form, and a statement, which sets out the reasons. The statements are set out here as web pages, with a contents list, so you can jump to a section or link to a numbered paragraph. The wording is exactly as filed. The PDFs are the filed versions.</p>
+<ul>
+<li><strong>GB2485613</strong> (display control device): {a(statement_href("GB2485613"), "read the statement")}, or the PDFs: <a href="filings/GB2485613%20statement.pdf">statement</a>, <a href="filings/GB2485613%20Form%2017%20%28redacted%29.pdf">Form 17 (redacted)</a></li>
+<li><strong>GB2484736</strong> (image generation): {a(statement_href("GB2484736"), "read the statement")}, or the PDFs: <a href="filings/GB2484736%20statement.pdf">statement</a>, <a href="filings/GB2484736%20Form%2017%20%28redacted%29.pdf">Form 17 (redacted)</a></li>
+</ul>
+<p>I've taken my home address, phone number and the payment references out of the forms, and replaced my signature with a note that it was signed. Nothing else is changed</p>
+<h2>Documents relied on</h2>
+<p>These are the documents each statement relies on. Patent documents link to Espacenet. A few are copyright papers, so I haven't put them online and I asked the IPO not to either. They're cited so you can find them yourself.</p>
+<h3>GB2485613</h3>
+<ul>{patent_docs(DOCS_613)}{papers(PAPERS_613)}</ul>
+<h3>GB2484736</h3>
+<ul>{patent_docs(DOCS_736)}{papers(PAPERS_736)}</ul>
+<h2>What happens next</h2>
+<ul>
+<li>The IPO tells DisplayLink, who usually get about four weeks to send in observations</li>
+<li>I then get about two weeks to reply</li>
+<li>An opinion typically follows within a few months</li>
+</ul>
+<p>The requests should appear on the IPO's opinions pages. I'll add the links here once the IPO has issued the opinion numbers.</p>
+<!-- TODO: add the IPO opinion numbers and links for VINO-613 and VINO-736 -->
+<p>Anyone can send the IPO observations on a pending request. If you know of anything relevant that was published before October 2010, I'd like to hear about it, so please <a href="contact.html">get in touch</a>.</p>
+<p>If you'd like to help with the costs, there's more on the {a("support.html", "support page")}.</p>
+""",
     "support": """
 <p>First of all, thank you for even looking at this page.</p>
 <p>Vino started as a hobby: I wanted a dock I own to work properly on Linux. I'm not a company, and
@@ -348,7 +464,7 @@ CSS = """:root{color-scheme:light dark;--a:#8a1c3c}@media(prefers-color-scheme:d
 body{font:1rem/1.6 system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1rem}
 a{color:var(--a)}nav{display:flex;flex-wrap:wrap;gap:.25rem 1rem;border-bottom:1px solid #8884;padding-bottom:.5rem}
 nav [aria-current]{font-weight:700}.timeline li{margin-bottom:1rem}.src{display:block;font-size:.85rem;opacity:.75}
-code{overflow-wrap:anywhere}details{margin-top:.5rem}summary{cursor:pointer;color:var(--a)}.mail{border-left:3px solid #8886;padding:.25rem 0 .25rem 1rem;margin:.5rem 0;font-size:.95rem}.mail .hdr{opacity:.75;font-size:.85rem}pre{overflow-x:auto}footer{border-top:1px solid #8884;margin-top:2rem;font-size:.85rem;opacity:.75}"""
+code{overflow-wrap:anywhere}details{margin-top:.5rem}summary{cursor:pointer;color:var(--a)}.mail{border-left:3px solid #8886;padding:.25rem 0 .25rem 1rem;margin:.5rem 0;font-size:.95rem}.mail .hdr{opacity:.75;font-size:.85rem}pre{overflow-x:auto}footer{border-top:1px solid #8884;margin-top:2rem;font-size:.85rem;opacity:.75}.latest{border:1px solid #8886;border-left:4px solid var(--a);border-radius:.25rem;padding:.1rem 1rem;margin:1rem 0;background:#8881}"""
 
 def voice(html):
     """I leave the last full stop off a paragraph."""
@@ -367,6 +483,25 @@ for slug, title in PAGES:
 <footer><p>{a("https://www.fireburn.co.uk", "fireburn.co.uk")}. All trade marks belong to their owners.
 This project is not affiliated with or endorsed by Synaptics or DisplayLink.</p></footer></body></html>
 """))
+REPORT = {}
+for pn, st in STATEMENTS.items():
+    other = [k for k in STATEMENTS if k != pn][0]
+    docs = {ref: (label, num) for ref, label, num, _ in st["docs"]}
+    h1, toc, article, REPORT[pn] = stmt.render(st["src"], st["pdf"], st["pages"], docs, st["form"], other)
+    inner = stmt.page(h1, toc, article, st["pdf"], st["pages"], st["form"], statement_href(other), f"Statement for {other}")
+    nav = "".join(f'<a href="{"./" if s == "index" else s + ".html"}"{" aria-current=page" if s == "filings" else ""}>{t}</a>'
+                  for s, t in PAGES)
+    (OUT / statement_href(pn)).write_text(f"""<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Statement for {pn} · Vino</title>
+<meta name="description" content="The statement filed with the UK IPO asking for an opinion on whether {pn} is valid."><style>{CSS}{stmt.CSS}{fbnav.CSS}</style></head>
+<body class="stmt">{fbnav.html("vino")}<nav>{nav}</nav><main><h1>{h1}</h1>{inner}</main>
+<footer><p>{a("https://www.fireburn.co.uk", "fireburn.co.uk")}. All trade marks belong to their owners.
+This project is not affiliated with or endorsed by Synaptics or DisplayLink.</p></footer></body></html>
+""")
+if "--report" in sys.argv:
+    import json
+    print(json.dumps(REPORT, indent=1))
 for old, anchor in (("whats-missing", "whats-missing"), ("in-full", "pictures")):
     (OUT / f"{old}.html").write_text(
         f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=how-it-works.html#{anchor}">'
