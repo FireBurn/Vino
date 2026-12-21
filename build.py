@@ -454,8 +454,12 @@ grateful that you took the time to read about it.</p>
              "17 June 2026", "https://www.phoronix.com/news/Experimental-Vino-DRM-Driver"),
         ]) + "</ul><h2>Videos</h2><ul class=\"timeline\">" + "".join(
         f"<li>{a(url, title)}<br><span class=\"src\">{pub}, {date}</span></li>" for title, pub, date, url in [
-            ("The DisplayLink Legal Fight Is Getting Wild...", "SavvyNik (YouTube)", "6 December 2026",
+            ("This Dev Is Going To War With Synaptics", "Brodie Robertson (YouTube)", "9 December 2026",
+             "https://www.youtube.com/watch?v=G71Z_DNLWgo"),
+            ("A Linux Driver Was All It Took to Get Legal Threats", "SavvyNik (YouTube)", "6 December 2026",
              "https://www.youtube.com/watch?v=GcuTKt_tNys"),
+            ("The Linux DisplayLink Driver Is Back, With Two Parts Missing", "Mr and Mrs Linux (YouTube)", "6 December 2026",
+             "https://www.youtube.com/watch?v=0iZQK-Xlaio"),
             ("A Developer Wrote a Linux Driver. Synaptics Sent 125 Patents to Kill It", "Context md (YouTube)",
              "26 November 2026", "https://www.youtube.com/watch?v=gV428Xkxrbw"),
             ("A Developer Wrote a Linux Driver for Your USB Dock. Synaptics Sent 125 Patents &amp; Made Him Delete It",
