@@ -141,10 +141,11 @@ def statement_href(pn):
 
 
 DOC = "Documentation/gpu/vino.rst"
+OPINIONS = "https://www.gov.uk/guidance/requests-for-opinions-2026"
 
 BODY = {
     "index": f"""
-<div class="latest"><p><strong>Latest, 21 December:</strong> Synaptics' deadline passed without a reply, so I've asked the UK Intellectual Property Office for its opinion on whether their two patents are valid. {a("filings.html", "See what I filed and what happens next")}, or read the statements in full: {a(statement_href("GB2485613"), "GB2485613")} and {a(statement_href("GB2484736"), "GB2484736")}</p></div>
+<div class="latest"><p><strong>Latest, 22 December:</strong> The UK Intellectual Property Office has listed both of my requests for its opinion on whether Synaptics' two patents are valid, as 26/26 and 27/26. {a("filings.html", "See what I filed and what happens next")}, or read the statements in full: {a(statement_href("GB2485613"), "GB2485613")} and {a(statement_href("GB2484736"), "GB2484736")}</p></div>
 <p>Hi, I'm Mike. I had a dock with a DisplayLink chip in it that I wanted to work properly on Linux,
 so in my own time I started writing a driver for it. That became Vino, a DRM driver written in Rust
 for DisplayLink DL3 USB docks.</p>
@@ -173,6 +174,7 @@ even footing. It isn't because I think they're right. I don't, and I'm still dis
 <li>The repository was taken down. In December I put it back with two parts held back</li>
 <li>On 4 December I asked Synaptics for a written commitment not to pursue Vino. I said that if I hadn't heard by Friday 18 December I'd go ahead with the challenge</li>
 <li>The deadline passed without a reply. On 21 December I filed two requests with the UK Intellectual Property Office for opinions on whether the two patents are valid</li>
+<li>On 22 December the IPO listed both requests, as 26/26 and 27/26. It hasn't given its opinion on either yet</li>
 </ul>
 <p>The steps below are in date order, in five stages. Where there's an email, click <em>Full email</em> to read it where it sits. The emails are word for word, apart from Synaptics' signature blocks and footers, and I've left out email addresses. You can also read {a(CORR, "all of them in one PDF")}, which I put together on 14 October.</p>
 """ + "".join([
@@ -221,7 +223,9 @@ even footing. It isn't because I think they're right. I don't, and I'm still dis
             entry("21 December 2026", "I told Synaptics", "I replied on the same email thread to say that I'd filed, and noted that the IPO register shows DisplayLink's address for service on both patents was changed to J A Kemp LLP on 17 December, notified on 11 December. One correction: the email says both requests are on novelty and inventive step, but the request on GB2484736 is on inventive step only. GB2485613 covers both, and the statements and the filings page have it right.",
                   mails=[("m10", hdr(ME, "Andrew Bateman and four other people at Synaptics",
                                     "Monday 21 December 2026, 13:43",
-                                    cc="other Synaptics staff, J A Kemp LLP, onsemi, LWN, the Open Invention Network, the Rust Foundation, Dave Airlie, Greg Kroah-Hartman and the dri-devel mailing list"))]))
+                                    cc="other Synaptics staff, J A Kemp LLP, onsemi, LWN, the Open Invention Network, the Rust Foundation, Dave Airlie, Greg Kroah-Hartman and the dri-devel mailing list"))]),
+            entry("22 December 2026", "The IPO listed both requests", "The IPO acknowledged both requests and numbered them 26/26 (GB2485613) and 27/26 (GB2484736). They're open for observations until 19 January 2027.",
+                  ("IPO list of 2026 requests", OPINIONS)))
         + f"""<p>What happens next is on {a("filings.html", "the filings page")}. You can also read more on {a("fighting-back.html", "what I'm doing about it")}, and see {a("support.html", "how you can help")}.</p>""",
 ]),
     "how-it-works": """
@@ -354,8 +358,8 @@ intellectual property.</p>
 <p>On 21 December 2026 I filed two requests with the UK Intellectual Property Office (IPO), asking for its opinion on whether two patents are valid. I did it myself, without a lawyer, and it cost £250 for each. This page has what I filed, and what happens next.</p>
 <h2>The two patents</h2>
 <ul>
-<li><strong>GB2485613 B</strong>, "Display control device". Owner: DisplayLink (UK) Limited. Filed 22 November 2010. My reference: VINO-613</li>
-<li><strong>GB2484736 B</strong>, "Image generation". Owner: DisplayLink (UK) Limited. Filed 22 October 2010. My reference: VINO-736</li>
+<li><strong>GB2485613 B</strong>, "Display control device". Owner: DisplayLink (UK) Limited. Filed 22 November 2010. My reference: VINO-613. IPO opinion number: 26/26</li>
+<li><strong>GB2484736 B</strong>, "Image generation". Owner: DisplayLink (UK) Limited. Filed 22 October 2010. My reference: VINO-736. IPO opinion number: 27/26</li>
 </ul>
 <p>The IPO register shows J A Kemp LLP as DisplayLink's address for service on both.</p>
 <h2>What an opinion is</h2>
@@ -382,12 +386,13 @@ intellectual property.</p>
 <ul>{patent_docs(DOCS_736)}{papers(PAPERS_736)}</ul>
 <h2>What happens next</h2>
 <ul>
-<li>The IPO tells DisplayLink, who usually get about four weeks to send in observations</li>
-<li>I then get about two weeks to reply</li>
-<li>An opinion typically follows within a few months</li>
+<li>The IPO has sent copies of the requests to the interested parties</li>
+<li>Observations on either request can be filed until 19 January 2027</li>
+<li>If any are, I have until 2 February 2027 to reply</li>
+<li>An opinion normally follows within about three months of the request</li>
 </ul>
-<p>The requests should appear on the IPO's opinions pages. I'll add the links here once the IPO has issued the opinion numbers.</p>
-<!-- TODO: add the IPO opinion numbers and links for VINO-613 and VINO-736 -->
+<p>Both requests were listed on 22 December 2026, and they're on {a(OPINIONS, "the IPO's list of 2026 requests")}. That means the IPO has accepted them, not that it has decided anything.</p>
+<p>Anyone who files observations has to send a copy to me and to the patent holder. My email address is on the <a href="contact.html">contact page</a>.</p>
 <p>If you know of anything relevant that was published before October 2010, I'd really like to hear about it, so please <a href="contact.html">get in touch</a>.</p>
 <p>If you'd like to help with the costs, there's more on the {a("support.html", "support page")}.</p>
 """,
